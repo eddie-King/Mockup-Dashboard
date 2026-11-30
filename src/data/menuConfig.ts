@@ -91,9 +91,8 @@ export const SIDEBAR_MENU: MenuSection[] = [
             id: 'inbound-fanpage',
             label: 'Fanpage',
             icon: 'page',
-            dashboardTab: 'fanpage',
             description:
-              'Tiếp nhận bình luận và tin nhắn từ hệ thống Facebook Fanpage doanh nghiệp.',
+              'Quản lý bình luận Fanpage: thông báo mới, lọc bình luận tiêu cực/SLA, phản hồi hàng loạt, ẩn spam và đồng bộ hồ sơ khách hàng.',
           },
         ],
       },

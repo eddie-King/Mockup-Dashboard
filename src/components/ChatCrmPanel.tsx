@@ -1,16 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import {
   Check,
-  ChevronDown,
-  ChevronRight,
   Copy,
   History,
   Info,
   Lightbulb,
   List,
+  Mail,
   Maximize2,
+  MessageSquare,
   PanelRightClose,
   Pencil,
+  PhoneIncoming,
   PhoneOutgoing,
   Plus,
   Sparkles,
@@ -22,6 +23,8 @@ import {
 } from 'lucide-react';
 import {
   ChatSessionRecord,
+  ContactHistoryItem,
+  INITIAL_CONTACT_HISTORY_BY_CUSTOMER,
   LinkedCustomerProfile,
   ManualInteractionItem,
   OutboundCallRecord,
@@ -38,7 +41,7 @@ interface ChatCrmPanelProps {
   onOpenCreateTicket: () => void;
   onOpenTicketCode?: (ticketCode: string) => void;
   onOpenManualInteraction: () => void;
-  onAddOutboundCallToTicket: (
+  onAddOutboundCallToTicket?: (
     ticketCode: string,
     call: Omit<OutboundCallRecord, 'id' | 'callCode'>
   ) => void;
@@ -46,7 +49,7 @@ interface ChatCrmPanelProps {
   onNotify?: (msg: string) => void;
 }
 
-type CrmIconTab = 'customer' | 'details' | 'history' | 'tickets' | 'suggestions';
+type CrmIconTab = 'customer' | 'details' | 'history' | 'suggestions';
 
 interface MatchCandidate {
   id: string;
@@ -101,7 +104,6 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
   onOpenCreateTicket,
   onOpenTicketCode,
   onOpenManualInteraction,
-  onAddOutboundCallToTicket,
   onClose,
   onNotify,
 }) => {
@@ -133,14 +135,10 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
   const [addingTag, setAddingTag] = useState(false);
   const [tagDraft, setTagDraft] = useState('');
 
-  // History tab: nested tickets & outbound calls
-  const [collapsedTickets, setCollapsedTickets] = useState<Record<string, boolean>>({});
-  const [addingCallForTicket, setAddingCallForTicket] = useState<string | null>(null);
-  const [callResult, setCallResult] = useState<OutboundCallRecord['result']>(
-    'Kết nối thành công'
-  );
-  const [callDuration, setCallDuration] = useState('02:15');
-  const [callNote, setCallNote] = useState('');
+  // History tab: contact channel filter
+  const [contactChannelFilter, setContactChannelFilter] = useState<
+    'all' | 'chat' | 'call' | 'email'
+  >('all');
 
   const activeCustomer =
     session.linkedCustomers.find((c) => c.id === session.activeCustomerId) ??
@@ -148,10 +146,90 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
 
   const openTicketCount = tickets.filter((t) => t.status !== 'Hoàn thành').length || tickets.length;
 
-  const totalOutboundCalls = tickets.reduce(
-    (sum, t) => sum + t.outboundCalls.length,
-    0
-  );
+  const contactHistoryItems = useMemo<
+    (ContactHistoryItem & { isCurrent?: boolean; isManual?: boolean })[]
+  >(() => {
+    const seenCodes = new Set<string>();
+    const list: (ContactHistoryItem & { isCurrent?: boolean; isManual?: boolean })[] = [];
+
+    // Current active chat session at the top
+    seenCodes.add(session.interactionCode);
+    list.push({
+      id: `current-${session.id}`,
+      code: session.interactionCode,
+      channelGroup: 'chat',
+      channelLabel: session.channelLabel,
+      direction: 'inbound',
+      workcode: session.workcode || 'Đang tiếp nhận hỗ trợ',
+      summary: session.lastMessagePreview,
+      contactedAt: `Hôm nay ${session.startedAt}`,
+      agentName: session.completedByAgent || 'ba.tuann',
+      outcome:
+        session.lifecycleStatus === 'completed'
+          ? session.completionOutcome || 'Hoàn thành'
+          : 'Đang trao đổi',
+      isCurrent: true,
+    });
+
+    // Manual interactions for this customer
+    for (const mi of manualInteractions) {
+      if (seenCodes.has(mi.code)) continue;
+      seenCodes.add(mi.code);
+      const group: ContactHistoryItem['channelGroup'] =
+        mi.channel === 'Call' ? 'call' : mi.channel === 'Email' ? 'email' : 'chat';
+      list.push({
+        id: mi.id,
+        code: mi.code,
+        channelGroup: group,
+        channelLabel: `Thủ công · ${mi.channel}`,
+        direction: mi.channel === 'Call' ? 'outbound' : 'inbound',
+        workcode: mi.workcode,
+        summary: mi.note,
+        contactedAt: mi.createdAt,
+        agentName: mi.agentName,
+        outcome: 'Đã ghi nhận',
+        isManual: true,
+      });
+    }
+
+    // Customer's historical omnichannel contacts
+    const seedContacts = activeCustomer
+      ? INITIAL_CONTACT_HISTORY_BY_CUSTOMER[activeCustomer.id] ?? []
+      : [];
+    for (const item of seedContacts) {
+      if (seenCodes.has(item.code)) continue;
+      seenCodes.add(item.code);
+      list.push(item);
+    }
+
+    // Include any outbound call contacts recorded dynamically during session
+    for (const tk of tickets) {
+      for (const call of tk.outboundCalls) {
+        if (seenCodes.has(call.callCode)) continue;
+        seenCodes.add(call.callCode);
+        list.push({
+          id: `call-${call.id}`,
+          code: call.callCode,
+          channelGroup: 'call',
+          channelLabel: 'Cuộc gọi đi',
+          direction: 'outbound',
+          workcode: tk.subject,
+          summary: call.note,
+          contactedAt: call.calledAt,
+          durationText: call.durationText,
+          agentName: call.agentName,
+          outcome: call.result,
+        });
+      }
+    }
+
+    return list;
+  }, [session, activeCustomer, manualInteractions, tickets]);
+
+  const filteredContactHistory = useMemo(() => {
+    if (contactChannelFilter === 'all') return contactHistoryItems;
+    return contactHistoryItems.filter((item) => item.channelGroup === contactChannelFilter);
+  }, [contactHistoryItems, contactChannelFilter]);
 
   const matchResults = useMemo(() => {
     const linkedMatches: MatchCandidate[] = session.linkedCustomers
@@ -261,27 +339,6 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
     setAddingTag(false);
   };
 
-  const handleSubmitOutboundCall = (e: React.FormEvent, ticketCode: string) => {
-    e.preventDefault();
-    const now = new Date();
-    const calledAt = `10/11/2026 ${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
-    onAddOutboundCallToTicket(ticketCode, {
-      agentName: 'ba.tuann',
-      calledAt,
-      durationText: callResult === 'Kết nối thành công' ? callDuration : '00:00',
-      result: callResult,
-      note:
-        callNote.trim() ||
-        (callResult === 'Kết nối thành công'
-          ? 'Đã liên hệ khách hàng thông báo tiến độ xử lý phiếu.'
-          : 'Gọi ra từ ticket nhưng chưa kết nối được khách hàng.'),
-    });
-    setAddingCallForTicket(null);
-    setCallNote('');
-  };
-
   return (
     <aside className="h-full bg-white flex flex-col overflow-hidden">
       {/* TOP CONTEXT CHIPS STRIP */}
@@ -325,17 +382,12 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
               {
                 key: 'details',
                 icon: List,
-                title: 'Chi tiết phiên & Hồ sơ gắn SenderID',
+                title: 'Hồ sơ gắn SenderID & Ticket gần nhất',
               },
               {
                 key: 'history',
                 icon: History,
-                title: 'Lịch sử liên hệ (Ticket & Cuộc gọi đi)',
-              },
-              {
-                key: 'tickets',
-                icon: Ticket,
-                title: 'Danh sách phiếu yêu cầu',
+                title: 'Lịch sử liên hệ',
               },
               {
                 key: 'suggestions',
@@ -783,32 +835,6 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
 
         {activeTab === 'details' && (
           <div className="p-3.5 space-y-3 text-[12px]">
-            <div className="rounded-xl border border-[#E5E9F2] bg-[#FAFBFD] p-3 space-y-2">
-              <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                Thông tin phiên & Định tuyến Bot
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <span className="text-slate-400 block text-[11px]">Mã tương tác</span>
-                  <span className="font-mono font-bold text-slate-800">
-                    {session.interactionCode}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block text-[11px]">Nguồn Bot</span>
-                  <span className="font-semibold text-slate-800">{session.botSource}</span>
-                </div>
-              </div>
-              <div className="pt-1.5 border-t border-slate-200/70">
-                <span className="text-slate-400 block text-[11px]">
-                  Phân loại (Workcode)
-                </span>
-                <span className="font-semibold text-slate-800">
-                  {session.workcode || 'Chưa phân loại'}
-                </span>
-              </div>
-            </div>
-
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
                 Hồ sơ gắn cùng SenderID ({session.linkedCustomers.length})
@@ -841,304 +867,214 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
                 );
               })}
             </div>
+
+            {/* TICKET GẦN NHẤT */}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  Ticket gần nhất ({Math.min(tickets.length, 5)})
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenCreateTicket}
+                  className="text-[11px] font-semibold text-[#C2410C] hover:underline inline-flex items-center gap-0.5"
+                >
+                  <Plus size={11.5} />
+                  <span>Tạo mới</span>
+                </button>
+              </div>
+
+              {tickets.length === 0 ? (
+                <div className="rounded-lg border border-[#E5E9F2] bg-[#FAFBFD] p-3 text-center text-[11.5px] text-slate-400">
+                  Khách hàng chưa có ticket gần nhất.
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {tickets.slice(0, 5).map((tk) => (
+                    <button
+                      key={tk.code}
+                      type="button"
+                      onClick={() => onOpenTicketCode?.(tk.code)}
+                      className="w-full p-2.5 rounded-lg border border-[#E5E9F2] bg-white hover:border-[#EA580C] hover:bg-[#FFFCFA] text-left transition-colors space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[12px] font-bold text-[#2563EB]">
+                          <Ticket size={12.5} className="text-[#EA580C] shrink-0" />
+                          <span>{tk.code}</span>
+                        </span>
+                        <span
+                          className={`text-[10.5px] font-semibold shrink-0 ${
+                            tk.status === 'Hoàn thành'
+                              ? 'text-[#16A34A]'
+                              : tk.status === 'Chờ xác minh'
+                              ? 'text-[#EA580C]'
+                              : 'text-[#D97706]'
+                          }`}
+                        >
+                          {tk.status}
+                        </span>
+                      </div>
+                      <p className="text-[12px] font-medium text-slate-800 leading-snug line-clamp-2">
+                        {tk.subject}
+                      </p>
+                      <div className="text-[11px] text-slate-500 font-mono tabular-nums flex items-center justify-between gap-2">
+                        <span>
+                          {tk.createdAt} · {tk.channel}
+                        </span>
+                        <span>Ưu tiên {tk.priority}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {activeTab === 'history' && (
-          <div className="p-3.5 space-y-3.5">
+          <div className="p-3.5 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-[11.5px] text-slate-500">
+              <div className="text-[11.5px] text-slate-500 truncate">
                 Hồ sơ:{' '}
                 <strong className="text-slate-800">{activeCustomer?.name}</strong>
               </div>
               <button
                 type="button"
-                onClick={onOpenCreateTicket}
-                className="text-[11.5px] font-semibold text-[#C2410C] hover:underline inline-flex items-center gap-0.5"
+                onClick={onOpenManualInteraction}
+                className="text-[11.5px] font-semibold text-[#C2410C] hover:underline inline-flex items-center gap-0.5 shrink-0"
               >
                 <Plus size={12} />
-                <span>Tạo ticket</span>
+                <span>Tạo tương tác</span>
               </button>
             </div>
 
-            {/* Ticket List with Nested Outbound Calls Directly Beneath Ticket */}
-            <div className="space-y-2.5">
+            {/* Channel filter bar */}
+            <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#F1F5F9] border border-[#E6EAF2]">
+              {(
+                [
+                  { key: 'all', label: 'Tất cả', count: contactHistoryItems.length },
+                  {
+                    key: 'chat',
+                    label: 'Chat',
+                    count: contactHistoryItems.filter((i) => i.channelGroup === 'chat').length,
+                  },
+                  {
+                    key: 'call',
+                    label: 'Cuộc gọi',
+                    count: contactHistoryItems.filter((i) => i.channelGroup === 'call').length,
+                  },
+                  {
+                    key: 'email',
+                    label: 'Email',
+                    count: contactHistoryItems.filter((i) => i.channelGroup === 'email').length,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setContactChannelFilter(tab.key)}
+                  className={`flex-1 py-1 px-1.5 rounded-[6px] text-[11px] font-semibold transition-colors whitespace-nowrap tabular-nums ${
+                    contactChannelFilter === tab.key
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  {tab.label} ({tab.count})
+                </button>
+              ))}
+            </div>
+
+            {/* Contact History List */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                <span>Ticket & Cuộc gọi đi từ ticket</span>
+                <span>Lịch sử liên hệ</span>
                 <span className="font-mono tabular-nums text-slate-500">
-                  {totalOutboundCalls} cuộc gọi đi
+                  {filteredContactHistory.length} lượt
                 </span>
               </div>
 
-              {tickets.length === 0 ? (
+              {filteredContactHistory.length === 0 ? (
                 <div className="rounded-xl border border-[#E5E9F2] bg-[#FAFBFD] p-4 text-center text-[12px] text-slate-400">
-                  Khách hàng chưa có ticket nào trong lịch sử liên hệ.
+                  Chưa có lượt liên hệ nào trên kênh này.
                 </div>
               ) : (
-                tickets.map((tk) => {
-                  const isCollapsed = Boolean(collapsedTickets[tk.code]);
+                filteredContactHistory.map((item) => {
+                  const ChannelIcon =
+                    item.channelGroup === 'email'
+                      ? Mail
+                      : item.channelGroup === 'call'
+                      ? item.direction === 'outbound'
+                        ? PhoneOutgoing
+                        : PhoneIncoming
+                      : MessageSquare;
+
+                  const iconColor =
+                    item.channelGroup === 'call'
+                      ? item.direction === 'outbound'
+                        ? 'text-[#EA580C]'
+                        : 'text-[#16A34A]'
+                      : item.channelGroup === 'email'
+                      ? 'text-[#7C3AED]'
+                      : 'text-[#2563EB]';
+
+                  const outcomeColor =
+                    item.outcome === 'Đang trao đổi'
+                      ? 'text-[#2563EB]'
+                      : item.outcome === 'Hoàn thành' ||
+                        item.outcome === 'Kết nối thành công' ||
+                        item.outcome === 'Đã gửi' ||
+                        item.outcome === 'Đã phản hồi' ||
+                        item.outcome === 'Đã ghi nhận'
+                      ? 'text-[#16A34A]'
+                      : 'text-[#D97706]';
+
                   return (
                     <div
-                      key={tk.code}
-                      className="rounded-xl border border-[#E5E9F2] bg-white overflow-hidden"
+                      key={item.id}
+                      className={`rounded-xl border p-3 space-y-1.5 ${
+                        item.isCurrent
+                          ? 'border-[#CBD5E1] bg-[#F8FAFC]'
+                          : 'border-[#E5E9F2] bg-white'
+                      }`}
                     >
-                      <div className="p-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCollapsedTickets((prev) => ({
-                                  ...prev,
-                                  [tk.code]: !prev[tk.code],
-                                }))
-                              }
-                              className="p-0.5 rounded hover:bg-slate-100 text-slate-400 shrink-0"
-                              aria-label={isCollapsed ? 'Mở rộng ticket' : 'Thu gọn ticket'}
-                            >
-                              {isCollapsed ? (
-                                <ChevronRight size={14} />
-                              ) : (
-                                <ChevronDown size={14} />
-                              )}
-                            </button>
-                            <Ticket size={13} className="text-[#EA580C] shrink-0" />
-                            <button
-                              type="button"
-                              onClick={() => onOpenTicketCode?.(tk.code)}
-                              className="font-mono text-[12px] font-bold text-[#2563EB] hover:underline truncate"
-                              title="Mở phiếu yêu cầu song song với khung chat"
-                            >
-                              {tk.code}
-                            </button>
-                          </div>
-                          <span
-                            className={`text-[11px] font-semibold shrink-0 ${
-                              tk.status === 'Hoàn thành'
-                                ? 'text-[#16A34A]'
-                                : 'text-[#D97706]'
-                            }`}
-                          >
-                            {tk.status}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <ChannelIcon size={13} className={`${iconColor} shrink-0`} />
+                          <span className="font-mono text-[12px] font-bold text-slate-800 truncate">
+                            {item.code}
+                          </span>
+                          <span className="text-[11px] text-slate-500 truncate">
+                            · {item.channelLabel}
                           </span>
                         </div>
-
-                        <p className="mt-1 pl-5 text-[12px] font-medium text-slate-800 leading-snug">
-                          {tk.subject}
-                        </p>
-
-                        <div className="mt-1.5 pl-5 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                          <span className="font-mono tabular-nums">
-                            {tk.createdAt} · {tk.channel}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setAddingCallForTicket(
-                                addingCallForTicket === tk.code ? null : tk.code
-                              )
-                            }
-                            className="text-[#C2410C] font-semibold hover:underline"
-                          >
-                            + Gọi đi
-                          </button>
-                        </div>
+                        <span className={`text-[10.5px] font-semibold shrink-0 ${outcomeColor}`}>
+                          {item.outcome}
+                        </span>
                       </div>
 
-                      {addingCallForTicket === tk.code && (
-                        <form
-                          onSubmit={(e) => handleSubmitOutboundCall(e, tk.code)}
-                          className="mx-3 mb-2.5 p-2.5 rounded-lg bg-[#FFF5F0] border border-[#F6B296] space-y-2 text-[11.5px]"
-                        >
-                          <div className="font-semibold text-[#C2410C]">
-                            Ghi nhận cuộc gọi đi từ {tk.code}
-                          </div>
-                          <div className="grid grid-cols-2 gap-1.5">
-                            <select
-                              value={callResult}
-                              onChange={(e) =>
-                                setCallResult(
-                                  e.target.value as OutboundCallRecord['result']
-                                )
-                              }
-                              className="h-7 px-2 rounded border border-[#DCE3EE] bg-white text-slate-700"
-                            >
-                              <option value="Kết nối thành công">
-                                Kết nối thành công
-                              </option>
-                              <option value="Khách không nghe máy">
-                                Khách không nghe máy
-                              </option>
-                              <option value="Máy bận">Máy bận</option>
-                            </select>
-                            <input
-                              type="text"
-                              value={callDuration}
-                              onChange={(e) => setCallDuration(e.target.value)}
-                              disabled={callResult !== 'Kết nối thành công'}
-                              placeholder="02:15"
-                              className="h-7 px-2 rounded border border-[#DCE3EE] bg-white font-mono text-slate-700 disabled:bg-slate-100"
-                            />
-                          </div>
-                          <input
-                            type="text"
-                            value={callNote}
-                            onChange={(e) => setCallNote(e.target.value)}
-                            placeholder="Ghi chú nội dung cuộc gọi đi..."
-                            className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-slate-700"
-                          />
-                          <div className="flex justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setAddingCallForTicket(null)}
-                              className="h-6 px-2 rounded border border-[#DCE3EE] bg-white text-slate-600"
-                            >
-                              Hủy
-                            </button>
-                            <button
-                              type="submit"
-                              className="h-6 px-2.5 rounded bg-[#C2410C] text-white font-semibold"
-                            >
-                              Lưu cuộc gọi
-                            </button>
-                          </div>
-                        </form>
-                      )}
+                      <div className="text-[12px] font-semibold text-slate-800 leading-snug">
+                        {item.workcode}
+                      </div>
 
-                      {!isCollapsed && (
-                        <div className="border-t border-[#F1F5F9] bg-[#FAFBFD] px-3 py-2 space-y-2">
-                          {tk.outboundCalls.length === 0 ? (
-                            <div className="pl-4 text-[11px] text-slate-400">
-                              Chưa có cuộc gọi đi phát sinh từ ticket này.
-                            </div>
-                          ) : (
-                            tk.outboundCalls.map((call) => (
-                              <div
-                                key={call.id}
-                                className="pl-4 relative text-[11.5px] space-y-0.5"
-                              >
-                                <span
-                                  className="absolute left-1 top-1.5 w-2 h-2 border-l border-b border-slate-300"
-                                  aria-hidden="true"
-                                />
-                                <div className="flex items-center justify-between gap-1.5">
-                                  <span className="inline-flex items-center gap-1 font-mono font-semibold text-slate-700">
-                                    <PhoneOutgoing
-                                      size={11.5}
-                                      className="text-[#EA580C] shrink-0"
-                                    />
-                                    <span>{call.callCode}</span>
-                                  </span>
-                                  <span
-                                    className={`text-[10.5px] font-semibold ${
-                                      call.result === 'Kết nối thành công'
-                                        ? 'text-[#16A34A]'
-                                        : 'text-[#D97706]'
-                                    }`}
-                                  >
-                                    {call.result}
-                                  </span>
-                                </div>
-                                <div className="text-[11px] text-slate-500 font-mono tabular-nums">
-                                  {call.calledAt} · {call.durationText} ·{' '}
-                                  <span className="font-sans text-slate-600">
-                                    {call.agentName}
-                                  </span>
-                                </div>
-                                <p className="text-[11px] text-slate-600 leading-snug">
-                                  {call.note}
-                                </p>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      )}
+                      <p className="text-[11.5px] text-slate-600 leading-snug line-clamp-2">
+                        {item.summary}
+                      </p>
+
+                      <div className="pt-0.5 flex items-center justify-between gap-2 text-[10.5px] text-slate-400">
+                        <span className="font-mono tabular-nums">
+                          {item.contactedAt}
+                          {item.durationText ? ` · ${item.durationText}` : ''}
+                        </span>
+                        <span className="text-slate-500 font-medium truncate">
+                          {item.agentName}
+                        </span>
+                      </div>
                     </div>
                   );
                 })
               )}
             </div>
-
-            {/* Manual Interactions */}
-            <div className="space-y-2 pt-1">
-              <div className="flex items-center justify-between text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                <span>Tương tác thủ công ({manualInteractions.length})</span>
-                <button
-                  type="button"
-                  onClick={onOpenManualInteraction}
-                  className="text-[#C2410C] normal-case font-semibold hover:underline"
-                >
-                  + Tạo thủ công
-                </button>
-              </div>
-
-              {manualInteractions.length === 0 ? (
-                <div className="rounded-xl border border-[#E5E9F2] bg-[#FAFBFD] p-3 text-center text-[11.5px] text-slate-400">
-                  Chưa có tương tác thủ công nào cho hồ sơ này.
-                </div>
-              ) : (
-                manualInteractions.map((mi) => (
-                  <div
-                    key={mi.id}
-                    className="rounded-xl border border-[#E5E9F2] bg-white p-3 space-y-1 text-[11.5px]"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-slate-800">
-                        {mi.code}
-                      </span>
-                      <span className="text-[11px] font-semibold text-[#C2410C]">
-                        Kênh {mi.channel}
-                      </span>
-                    </div>
-                    <div className="font-medium text-slate-700">{mi.workcode}</div>
-                    <p className="text-slate-500 leading-snug">{mi.note}</p>
-                    <div className="text-[10.5px] text-slate-400 font-mono tabular-nums">
-                      {mi.createdAt} · {mi.agentName}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'tickets' && (
-          <div className="p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                Phiếu yêu cầu của khách hàng ({tickets.length})
-              </span>
-              <button
-                type="button"
-                onClick={onOpenCreateTicket}
-                className="h-7 px-2.5 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white text-[11.5px] font-semibold inline-flex items-center gap-1"
-              >
-                <Plus size={12} />
-                <span>Tạo Ticket</span>
-              </button>
-            </div>
-
-            {tickets.map((tk) => (
-              <button
-                key={tk.code}
-                type="button"
-                onClick={() => onOpenTicketCode?.(tk.code)}
-                className="w-full text-left p-3 rounded-xl border border-[#E5E9F2] hover:border-[#EA580C] bg-[#FAFBFD] space-y-1 transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[12px] font-bold text-[#2563EB]">
-                    {tk.code}
-                  </span>
-                  <span className="text-[11px] font-semibold text-[#D97706]">
-                    {tk.status}
-                  </span>
-                </div>
-                <p className="text-[12px] font-medium text-slate-800">{tk.subject}</p>
-                <div className="text-[11px] text-slate-400 font-mono tabular-nums">
-                  {tk.createdAt} · Bấm để mở song song khung chat
-                </div>
-              </button>
-            ))}
           </div>
         )}
 

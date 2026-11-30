@@ -122,6 +122,7 @@ interface OmniDashboardProps {
     ruleId: string,
     strategy: RoutingRule['strategy']
   ) => void;
+  onOpenFanpageWorkspace?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -178,6 +179,7 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
   onPingAgent,
   onToggleRuleFlag,
   onChangeStrategy,
+  onOpenFanpageWorkspace,
   onNotify,
 }) => {
   return (
@@ -331,6 +333,7 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
             timeframe={timeframe}
             onRefresh={onRefresh}
             onExportCsv={onExportCsv}
+            onOpenWorkspace={onOpenFanpageWorkspace}
             onNotify={onNotify}
           />
         )}

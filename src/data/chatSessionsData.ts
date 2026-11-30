@@ -82,6 +82,20 @@ export interface ManualInteractionItem {
   note: string;
 }
 
+export interface ContactHistoryItem {
+  id: string;
+  code: string;
+  channelGroup: 'chat' | 'call' | 'email';
+  channelLabel: string;
+  direction: 'inbound' | 'outbound';
+  workcode: string;
+  summary: string;
+  contactedAt: string;
+  durationText?: string;
+  agentName: string;
+  outcome: string;
+}
+
 export interface ChatSessionRecord {
   id: string;
   interactionCode: string;
@@ -356,6 +370,161 @@ export const INITIAL_MANUAL_INTERACTIONS: ManualInteractionItem[] = [
     note: 'Tạo tương tác thủ công bổ sung sau cuộc gọi xác minh không bật screen-pop.',
   },
 ];
+
+export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
+  string,
+  ContactHistoryItem[]
+> = {
+  'cust-kl-1': [
+    {
+      id: 'ch-kl-1',
+      code: 'OB-99458',
+      channelGroup: 'call',
+      channelLabel: 'Cuộc gọi đi',
+      direction: 'outbound',
+      workcode: 'Tra soát chuyển khoản nhanh 24/7',
+      summary: 'Đã xác nhận mã giao dịch FT250909-8827 và thông báo dự kiến hoàn tiền trong 24h.',
+      contactedAt: '10/11/2026 11:05',
+      durationText: '03:42',
+      agentName: 'Trần Minh Đức',
+      outcome: 'Kết nối thành công',
+    },
+    {
+      id: 'ch-kl-2',
+      code: 'IN-2611080',
+      channelGroup: 'chat',
+      channelLabel: 'Zalo OA',
+      direction: 'inbound',
+      workcode: 'Tra soát chuyển khoản nhanh 24/7',
+      summary: 'Khách hàng gửi ảnh biên lai chuyển khoản 5.000.000đ sang ngân hàng khác chưa nhận được.',
+      contactedAt: '09/11/2026 16:15',
+      durationText: '06:20',
+      agentName: 'Nguyễn Thu Phương',
+      outcome: 'Đã tiếp nhận',
+    },
+    {
+      id: 'ch-kl-3',
+      code: 'CL-2610951',
+      channelGroup: 'call',
+      channelLabel: 'Tổng đài 1900',
+      direction: 'inbound',
+      workcode: 'Gia hạn thẻ Visa Signature',
+      summary: 'Khách gọi xác nhận biểu phí thường niên và địa chỉ nhận thẻ mới về CN Hà Nội.',
+      contactedAt: '03/11/2026 14:30',
+      durationText: '04:15',
+      agentName: 'Lê Thị Ngọc Linh',
+      outcome: 'Hoàn thành',
+    },
+    {
+      id: 'ch-kl-4',
+      code: 'EM-2610812',
+      channelGroup: 'email',
+      channelLabel: 'Email CSKH',
+      direction: 'outbound',
+      workcode: 'Thông báo phát hành thẻ',
+      summary: 'Gửi email xác nhận lịch giao thẻ Visa Signature VIP Gold qua chuyển phát nhanh.',
+      contactedAt: '02/11/2026 10:45',
+      agentName: 'Hệ thống CSKH',
+      outcome: 'Đã gửi',
+    },
+  ],
+  'cust-kl-2': [
+    {
+      id: 'ch-kl2-1',
+      code: 'OB-98901',
+      channelGroup: 'call',
+      channelLabel: 'Cuộc gọi đi',
+      direction: 'outbound',
+      workcode: 'Hỗ trợ Digibiz / Chữ ký số',
+      summary: 'Hướng dẫn kế toán công ty cài đặt USB Token và ký duyệt lệnh chuyển tiền lô thành công.',
+      contactedAt: '05/11/2026 09:20',
+      durationText: '05:11',
+      agentName: 'Vũ Trung Kiên',
+      outcome: 'Kết nối thành công',
+    },
+    {
+      id: 'ch-kl2-2',
+      code: 'IN-2611020',
+      channelGroup: 'chat',
+      channelLabel: 'Digiweb',
+      direction: 'inbound',
+      workcode: 'Hỗ trợ Digibiz / Chữ ký số',
+      summary: 'Kế toán liên hệ hỏi lỗi không nhận chứng thư số trên trình duyệt khi duyệt bảng lương.',
+      contactedAt: '05/11/2026 08:35',
+      durationText: '07:10',
+      agentName: 'Vũ Trung Kiên',
+      outcome: 'Hoàn thành',
+    },
+    {
+      id: 'ch-kl2-3',
+      code: 'EM-2610740',
+      channelGroup: 'email',
+      channelLabel: 'Email DN',
+      direction: 'inbound',
+      workcode: 'Tra cứu sao kê tài khoản doanh nghiệp',
+      summary: 'Gửi yêu cầu đối chiếu sao kê tháng 10/2026 cho tài khoản thanh toán VND.',
+      contactedAt: '01/11/2026 15:12',
+      agentName: 'Phạm Trà My',
+      outcome: 'Đã phản hồi',
+    },
+  ],
+  'cust-mt-1': [
+    {
+      id: 'ch-mt-1',
+      code: 'OB-99601',
+      channelGroup: 'call',
+      channelLabel: 'Cuộc gọi đi',
+      direction: 'outbound',
+      workcode: 'Khóa thẻ khẩn cấp / Nghi ngờ gian lận',
+      summary: 'Gọi xác minh giao dịch thẻ quốc tế khẩn cấp, thuê bao báo bận.',
+      contactedAt: '10/11/2026 14:25',
+      durationText: '00:00',
+      agentName: 'ba.tuann',
+      outcome: 'Máy bận',
+    },
+    {
+      id: 'ch-mt-2',
+      code: 'IN-2611101',
+      channelGroup: 'chat',
+      channelLabel: 'Digibank',
+      direction: 'inbound',
+      workcode: 'Cảnh báo giao dịch lạ',
+      summary: 'Khách báo nhận SMS trừ tiền qua cổng thanh toán nước ngoài không phải do mình thực hiện.',
+      contactedAt: '10/11/2026 14:06',
+      durationText: '03:50',
+      agentName: 'ba.tuann',
+      outcome: 'Đang xử lý',
+    },
+  ],
+  'cust-cl-1': [
+    {
+      id: 'ch-cl-1',
+      code: 'IN-2610885',
+      channelGroup: 'chat',
+      channelLabel: 'Facebook',
+      direction: 'inbound',
+      workcode: 'Mở khóa truy cập Digibank',
+      summary: 'Hướng dẫn khách hàng cấp lại mật khẩu Digibank bằng eKYC và xác thực Smart OTP.',
+      contactedAt: '08/11/2026 15:00',
+      durationText: '05:04',
+      agentName: 'Nguyễn Thu Phương',
+      outcome: 'Hoàn thành',
+    },
+    {
+      id: 'ch-cl-2',
+      code: 'CL-2610620',
+      channelGroup: 'call',
+      channelLabel: 'Tổng đài 1900',
+      direction: 'inbound',
+      workcode: 'Tư vấn gói tài khoản số đẹp',
+      summary: 'Khách hỏi điều kiện miễn phí duy trì gói tài khoản VCB Plus.',
+      contactedAt: '29/10/2026 10:18',
+      durationText: '02:47',
+      agentName: 'Trần Minh Đức',
+      outcome: 'Hoàn thành',
+    },
+  ],
+};
 
 export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
   // 1 NEW SESSION (Hàng đợi chung - chưa phân công)

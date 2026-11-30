@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { MoreHorizontal } from 'lucide-react';
+import { ExternalLink, MoreHorizontal } from 'lucide-react';
 import {
   FanpageHourlyPoint,
   INITIAL_FANPAGE_POSTS,
@@ -32,6 +32,7 @@ interface FanpageCommentTabProps {
   timeframe: TimeframeKey;
   onRefresh: () => void;
   onExportCsv: () => void;
+  onOpenWorkspace?: () => void;
   onNotify: (msg: string) => void;
 }
 
@@ -88,6 +89,7 @@ const CardMenuButton: React.FC<CardMenuButtonProps> = ({
 export const FanpageCommentTab: React.FC<FanpageCommentTabProps> = ({
   onRefresh,
   onExportCsv,
+  onOpenWorkspace,
   onNotify,
 }) => {
   const [hourRange, setHourRange] = useState<HalfHourRange>(DEFAULT_HALF_HOUR_RANGE);
@@ -272,8 +274,8 @@ export const FanpageCommentTab: React.FC<FanpageCommentTabProps> = ({
           </select>
         </div>
 
-        {/* Fanpage Selector */}
-        <div className="flex items-center gap-2 text-[12.5px]">
+        {/* Fanpage Selector + Workspace Shortcut */}
+        <div className="flex items-center gap-2.5 flex-wrap text-[12.5px]">
           <span className="text-slate-500 whitespace-nowrap">Fanpage:</span>
           <select
             aria-label="Lọc theo trang Fanpage"
@@ -291,6 +293,17 @@ export const FanpageCommentTab: React.FC<FanpageCommentTabProps> = ({
               </option>
             ))}
           </select>
+
+          {onOpenWorkspace && (
+            <button
+              type="button"
+              onClick={onOpenWorkspace}
+              className="h-9 px-3.5 rounded-lg bg-[#F05A28] hover:bg-[#D94A1A] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <ExternalLink size={13.5} />
+              <span>Mở màn hình xử lý Fanpage</span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -607,6 +620,77 @@ export const FanpageCommentTab: React.FC<FanpageCommentTabProps> = ({
           </div>
         </section>
       </div>
+
+      {/* Row 3: Detailed Post & SLA Performance Report Table (STT 53, 58) */}
+      <section className="rounded-xl border border-[#E5E9F2] bg-white overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-[14.5px] font-bold text-[#1E293B]">
+              Báo cáo chi tiết bình luận & SLA theo bài viết Fanpage
+            </h2>
+            <p className="text-[12px] text-slate-500 mt-0.5">
+              Đo thời gian phản hồi SLA từ lúc khách hàng gửi bình luận đến lúc Agent phản hồi
+            </p>
+          </div>
+          {onOpenWorkspace && (
+            <button
+              type="button"
+              onClick={onOpenWorkspace}
+              className="text-[12.5px] font-semibold text-[#3B49DF] hover:underline whitespace-nowrap"
+            >
+              Đi tới danh sách bình luận chưa phản hồi →
+            </button>
+          )}
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr className="border-b border-slate-200 bg-[#FAFBFD] text-[11.5px] font-semibold text-slate-500">
+                <th className="py-3 px-5">Mã bài viết</th>
+                <th className="py-3 px-4">Fanpage</th>
+                <th className="py-3 px-4">Tiêu đề bài viết</th>
+                <th className="py-3 px-4 text-right">Đã trả lời</th>
+                <th className="py-3 px-4 text-right">Chưa trả lời</th>
+                <th className="py-3 px-4 text-right">Spam / Đã ẩn</th>
+                <th className="py-3 px-5 text-right">Tỷ lệ phản hồi SLA</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-[13px]">
+              {activePosts.map((post) => {
+                const validTotal = post.replied + post.unreplied;
+                const slaPct =
+                  validTotal > 0 ? ((post.replied / validTotal) * 100).toFixed(1) : '100.0';
+                return (
+                  <tr key={post.id} className="hover:bg-[#F8FAFC]">
+                    <td className="py-3 px-5 font-mono font-semibold text-slate-900">
+                      {post.postCode}
+                    </td>
+                    <td className="py-3 px-4 text-slate-700 font-medium">
+                      {post.fanpageName}
+                    </td>
+                    <td className="py-3 px-4 text-slate-800 max-w-[300px] truncate">
+                      {post.title}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#16A34A]">
+                      {post.replied}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums font-semibold text-[#EA580C]">
+                      {post.unreplied}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600">
+                      {post.spam}
+                    </td>
+                    <td className="py-3 px-5 text-right font-mono tabular-nums font-bold text-slate-900">
+                      {slaPct}%
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 };

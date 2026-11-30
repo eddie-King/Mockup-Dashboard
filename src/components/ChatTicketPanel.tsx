@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarClock,
   ChevronRight,
@@ -162,6 +162,41 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
   const [custTab, setCustTab] = useState<'info' | 'history' | 'products'>('info');
   // Right sub-pane tabs
   const [ticketTab, setTicketTab] = useState<'form' | 'audit' | 'activity' | 'exchange'>('form');
+
+  // Resizable split between left sub-pane (Customer + Ticket List) and right sub-pane (Ticket Form)
+  const [leftSplitPct, setLeftSplitPct] = useState(50);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+  const isDraggingSplitRef = useRef(false);
+
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingSplitRef.current || !splitContainerRef.current) return;
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+      setLeftSplitPct(Math.max(22, Math.min(78, pct)));
+    };
+    const handleMouseUp = () => {
+      if (isDraggingSplitRef.current) {
+        isDraggingSplitRef.current = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+      }
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
+  const startSplitResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    isDraggingSplitRef.current = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  };
 
   // Customer editable fields
   const [phone, setPhone] = useState(customer.phone);
@@ -379,10 +414,16 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
         </button>
       </div>
 
-      {/* 2-COLUMN TICKET & CUSTOMER SPLIT */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[#E5E9F2] overflow-hidden">
+      {/* 2-COLUMN RESIZABLE TICKET & CUSTOMER SPLIT */}
+      <div
+        ref={splitContainerRef}
+        className="flex-1 min-h-0 flex overflow-hidden"
+      >
         {/* SUB-PANE 1: CUSTOMER INFO + DANH SÁCH PHIẾU YÊU CẦU */}
-        <div className="flex flex-col h-full min-h-0 overflow-hidden bg-white">
+        <div
+          style={{ width: `${leftSplitPct}%` }}
+          className="shrink-0 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white"
+        >
           {/* Sub-pane 1 Tab Header */}
           <div className="px-3.5 pt-2 border-b border-[#E5E9F2] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-4 overflow-x-auto">
@@ -799,8 +840,21 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
           </div>
         </div>
 
+        {/* DRAG HANDLE: CUSTOMER/TICKET LIST <-> TICKET FORM */}
+        <div
+          onMouseDown={startSplitResize}
+          onDoubleClick={() => setLeftSplitPct(50)}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Kéo để thay đổi độ rộng giữa Hồ sơ/Danh sách và Phiếu yêu cầu"
+          title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại 50/50)"
+          className="w-1.5 shrink-0 bg-[#EEF2F6] hover:bg-[#3B49DF]/40 active:bg-[#3B49DF] cursor-col-resize transition-colors flex items-center justify-center group"
+        >
+          <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#3B49DF]" />
+        </div>
+
         {/* SUB-PANE 2: PHIẾU YÊU CẦU FORM */}
-        <div className="flex flex-col h-full min-h-0 overflow-hidden bg-white">
+        <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white">
           {/* Sub-pane 2 Tab Header */}
           <div className="px-3.5 pt-2 border-b border-[#E5E9F2] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-4 overflow-x-auto">

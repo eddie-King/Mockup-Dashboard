@@ -187,11 +187,12 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     ManualInteractionItem[]
   >(INITIAL_MANUAL_INTERACTIONS);
 
-  // Fixed vertical resizable layout (STT 34)
+  // Fixed vertical resizable layout (STT 34) — free-sizing across all panes
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('three-pane');
-  const [leftWidth, setLeftWidth] = useState(348);
+  const [leftWidth, setLeftWidth] = useState(320);
+  const [chatPaneWidth, setChatPaneWidth] = useState(360);
   const [rightWidth, setRightWidth] = useState(324);
-  const draggingHandleRef = useRef<'left' | 'right' | null>(null);
+  const draggingHandleRef = useRef<'left' | 'chat' | 'right' | null>(null);
   const dragStartXRef = useRef(0);
   const dragStartWidthRef = useRef(0);
 
@@ -229,16 +230,19 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Drag resize handlers (smooth, fixed workspace without overlap)
+  // Drag resize handlers (smooth free-sizing across all vertical panes)
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       if (!draggingHandleRef.current) return;
       const dx = e.clientX - dragStartXRef.current;
       if (draggingHandleRef.current === 'left') {
-        const next = Math.max(280, Math.min(440, dragStartWidthRef.current + dx));
+        const next = Math.max(180, Math.min(600, dragStartWidthRef.current + dx));
         setLeftWidth(next);
+      } else if (draggingHandleRef.current === 'chat') {
+        const next = Math.max(220, Math.min(760, dragStartWidthRef.current + dx));
+        setChatPaneWidth(next);
       } else {
-        const next = Math.max(270, Math.min(430, dragStartWidthRef.current - dx));
+        const next = Math.max(220, Math.min(560, dragStartWidthRef.current - dx));
         setRightWidth(next);
       }
     };
@@ -257,11 +261,16 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     };
   }, []);
 
-  const startResize = (handle: 'left' | 'right', e: React.MouseEvent) => {
+  const startResize = (handle: 'left' | 'chat' | 'right', e: React.MouseEvent) => {
     e.preventDefault();
     draggingHandleRef.current = handle;
     dragStartXRef.current = e.clientX;
-    dragStartWidthRef.current = handle === 'left' ? leftWidth : rightWidth;
+    dragStartWidthRef.current =
+      handle === 'left'
+        ? leftWidth
+        : handle === 'chat'
+        ? chatPaneWidth
+        : rightWidth;
     document.body.style.cursor = 'col-resize';
     document.body.style.userSelect = 'none';
   };
@@ -1090,7 +1099,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     onNotify?.(`Đã cập nhật thông tin khách hàng ${patch.name || activeCustomer.name}.`);
   };
 
-  const showLeftPane = !ticketWorkspaceOpen && layoutMode !== 'focus';
+  const showLeftPane = layoutMode !== 'focus';
   const showRightPane = !ticketWorkspaceOpen && layoutMode === 'three-pane';
 
   const activeSla = selectedSession ? computeSlaInfo(selectedSession) : null;
@@ -1295,7 +1304,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       </div>
 
       {/* MAIN 3-PANE RESIZABLE HORIZONTAL ROW */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex overflow-x-auto overflow-y-hidden">
         {/* LEFT PANE: CONVERSATION LIST */}
         {showLeftPane && (
           <>
@@ -1740,10 +1749,11 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
         {/* CENTER PANE: FIXED VERTICAL CHAT WORKSPACE (Always intact, even when Ticket Workspace is open) */}
         <section
+          style={ticketWorkspaceOpen ? { width: `${chatPaneWidth}px` } : undefined}
           className={`${
             ticketWorkspaceOpen
-              ? 'w-[400px] xl:w-[420px] shrink-0 border-r border-[#E5E9F2]'
-              : 'flex-1 min-w-[380px]'
+              ? 'shrink-0'
+              : 'flex-1 min-w-[260px]'
           } flex flex-col h-full bg-white overflow-hidden`}
         >
           {selectedSession && activeCustomer && activeSla ? (
@@ -1755,7 +1765,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => {
-                        setTicketWorkspaceOpen(false);
                         setLayoutMode('three-pane');
                       }}
                       className="p-1.5 rounded-md border border-[#DCE3EE] text-slate-500 hover:text-[#3B49DF] hover:bg-[#F4F5FC] shrink-0"
@@ -2247,19 +2256,34 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
         {/* DOCKED FULL TICKET & CUSTOMER WORKSPACE ALONGSIDE INTACT CHAT PANEL */}
         {ticketWorkspaceOpen && selectedSession && activeCustomer && (
-          <div className="flex-1 min-w-[520px] h-full overflow-hidden">
-            <ChatTicketPanel
-              session={selectedSession}
-              customer={activeCustomer}
-              tickets={activeCustomerTickets}
-              manualInteractions={activeCustomerManuals}
-              initialTicketCode={activeTicketCode}
-              onSaveTicket={handleSaveTicketFromWorkspace}
-              onSaveCustomer={handleSaveCustomerFromTicket}
-              onClose={() => setTicketWorkspaceOpen(false)}
-              onNotify={onNotify}
-            />
-          </div>
+          <>
+            {/* DRAG HANDLE: CHAT <-> TICKET WORKSPACE */}
+            <div
+              onMouseDown={(e) => startResize('chat', e)}
+              onDoubleClick={() => setChatPaneWidth(360)}
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Kéo để thay đổi độ rộng khung chat và phiếu yêu cầu"
+              title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
+              className="w-1.5 shrink-0 bg-[#EEF2F6] hover:bg-[#3B49DF]/40 active:bg-[#3B49DF] cursor-col-resize transition-colors flex items-center justify-center group"
+            >
+              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#3B49DF]" />
+            </div>
+
+            <div className="flex-1 min-w-[360px] h-full overflow-hidden">
+              <ChatTicketPanel
+                session={selectedSession}
+                customer={activeCustomer}
+                tickets={activeCustomerTickets}
+                manualInteractions={activeCustomerManuals}
+                initialTicketCode={activeTicketCode}
+                onSaveTicket={handleSaveTicketFromWorkspace}
+                onSaveCustomer={handleSaveCustomerFromTicket}
+                onClose={() => setTicketWorkspaceOpen(false)}
+                onNotify={onNotify}
+              />
+            </div>
+          </>
         )}
       </div>
 
