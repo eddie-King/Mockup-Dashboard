@@ -217,7 +217,7 @@ export const FANPAGE_PAGES: FanpagePageInfo[] = [
     shortCode: 'B2B',
     handle: '@b2b.support.center',
     followers: '64K người theo dõi',
-    accentBg: 'bg-[#3B49DF]',
+    accentBg: 'bg-[#2B4C65]',
   },
   {
     id: 'page-vip',

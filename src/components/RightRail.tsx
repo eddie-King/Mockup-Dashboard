@@ -69,7 +69,7 @@ export const RightRail: React.FC<RightRailProps> = ({
   return (
     <>
       <aside
-        className="w-[58px] bg-white border-l border-[#E6EAF2] flex flex-col items-center justify-between py-3 shrink-0 select-none relative z-30"
+        className="w-[58px] bg-white border-l border-[#DFE6EC] flex flex-col items-center justify-between py-3 shrink-0 select-none relative z-30"
         aria-label="Thanh tiện ích nhanh"
       >
         {/* Top Utility Icons */}
@@ -81,10 +81,10 @@ export const RightRail: React.FC<RightRailProps> = ({
             className="flex flex-col items-center gap-1 group focus-visible:outline-none"
             title="Tài khoản giám sát: ba.tuann"
           >
-            <div className="w-9 h-9 rounded-full bg-slate-400/80 text-white flex items-center justify-center ring-2 ring-transparent group-hover:ring-orange-300 transition-all">
-              <User size={20} strokeWidth={1.8} />
+            <div className="w-9 h-9 rounded-full bg-[#1F2F3D] text-white flex items-center justify-center ring-2 ring-transparent group-hover:ring-[#D45B27]/50 transition-all">
+              <User size={19} strokeWidth={1.8} />
             </div>
-            <span className="text-[10.5px] font-bold text-slate-700 leading-none">
+            <span className="text-[10.5px] font-bold text-[#152836] leading-none">
               ba.tuann
             </span>
           </button>
@@ -93,9 +93,9 @@ export const RightRail: React.FC<RightRailProps> = ({
           <button
             type="button"
             onClick={() => toggleDrawer('apps')}
-            className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+            className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27] ${
               drawer === 'apps'
-                ? 'bg-orange-50 text-[#F05A28]'
+                ? 'bg-[#FFF5F0] text-[#D45B27]'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
             title="Chuyển nhanh kênh giám sát"
@@ -126,9 +126,9 @@ export const RightRail: React.FC<RightRailProps> = ({
           <button
             type="button"
             onClick={() => toggleDrawer('notifications')}
-            className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+            className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27] ${
               drawer === 'notifications'
-                ? 'bg-orange-50 text-[#F05A28]'
+                ? 'bg-[#FFF5F0] text-[#D45B27]'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             }`}
             title="Thông báo vận hành"
@@ -140,7 +140,7 @@ export const RightRail: React.FC<RightRailProps> = ({
           <button
             type="button"
             onClick={() => onJumpToTab('chat')}
-            className="w-10 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-[#F05A28] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="w-10 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-[#D45B27] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27]"
             title="Mở tab Giám sát Chat"
           >
             <MessageCircle size={18} strokeWidth={1.8} />
@@ -150,20 +150,20 @@ export const RightRail: React.FC<RightRailProps> = ({
           <button
             type="button"
             onClick={() => onJumpToTab('email')}
-            className="w-10 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-[#F05A28] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="w-10 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 hover:text-[#D45B27] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27]"
             title="Mở tab Giám sát Email"
           >
             <Mail size={18} strokeWidth={1.8} />
           </button>
         </div>
 
-        {/* Bottom Utility Icons + Floating Chat FAB */}
+        {/* Bottom Utility Icons + Floating Emerald Chat FAB matching template */}
         <div className="flex flex-col items-center gap-3 w-full">
           <button
             type="button"
             onClick={onOpenSettingsNote}
             className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-colors"
-            title="Chế độ hiển thị sáng (Enterprise Light)"
+            title="Chế độ hiển thị Navy-Teal"
           >
             <Sun size={16} strokeWidth={1.8} />
           </button>
@@ -177,11 +177,11 @@ export const RightRail: React.FC<RightRailProps> = ({
             <Code2 size={16} strokeWidth={1.8} />
           </button>
 
-          {/* Floating Orange Support / Broadcast Button matching screenshot */}
+          {/* Floating Emerald Support / Broadcast Button matching bottom-right FAB in template */}
           <button
             type="button"
             onClick={() => toggleDrawer('broadcast')}
-            className="w-11 h-11 rounded-full bg-gradient-to-br from-[#F9B233] to-[#F07A28] text-white shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            className="w-11 h-11 rounded-full bg-[#1D8F5E] hover:bg-[#17774E] text-white shadow-md hover:shadow-lg hover:scale-105 active:scale-95 transition-transform flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D8F5E]"
             title="Gửi thông báo điều phối nhanh đến Agent"
             aria-label="Gửi thông báo điều phối nhanh"
           >
@@ -263,7 +263,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                             onJumpToTab(alert.targetTab);
                             setDrawer(null);
                           }}
-                          className="text-[12px] font-semibold text-[#F05A28] hover:text-[#D94A1A] inline-flex items-center gap-1"
+                          className="text-[12px] font-semibold text-[#D45B27] hover:text-[#B84A1E] inline-flex items-center gap-1"
                         >
                           Xem chi tiết kênh
                           <ArrowRight size={13} />
@@ -323,11 +323,11 @@ export const RightRail: React.FC<RightRailProps> = ({
                     value={broadcastInput}
                     onChange={(e) => setBroadcastInput(e.target.value)}
                     placeholder="Ví dụ: Đề nghị nhóm Chat hỗ trợ thêm hàng đợi Zalo OA trong 15 phút tới..."
-                    className="w-full p-2.5 text-[12.5px] border border-slate-200 rounded-lg focus:outline-none focus:border-[#F05A28] resize-none"
+                    className="w-full p-2.5 text-[12.5px] border border-slate-200 rounded-lg focus:outline-none focus:border-[#173240] resize-none"
                   />
                   <button
                     type="submit"
-                    className="w-full py-2 px-4 rounded-lg bg-[#F05A28] hover:bg-[#D94A1A] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
+                    className="w-full py-2 px-4 rounded-lg bg-[#D45B27] hover:bg-[#B84A1E] text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 transition-colors"
                   >
                     <Send size={14} />
                     Gửi thông báo tới Ca trực
@@ -372,7 +372,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                       onJumpToTab(shortcut.tab);
                       setDrawer(null);
                     }}
-                    className="p-3 rounded-lg border border-slate-200 hover:border-[#F05A28] hover:bg-[#FFF8F5] text-left transition-colors"
+                    className="p-3 rounded-lg border border-slate-200 hover:border-[#D45B27] hover:bg-[#FFF9F6] text-left transition-colors"
                   >
                     <div className="text-[12.5px] font-semibold text-slate-900">
                       {shortcut.label}

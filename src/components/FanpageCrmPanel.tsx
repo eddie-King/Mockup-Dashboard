@@ -237,7 +237,7 @@ export const FanpageCrmPanel: React.FC<FanpageCrmPanelProps> = ({
                             {cust.name}
                           </span>
                           {isSelected && (
-                            <span className="text-[11px] font-semibold text-[#3B49DF] whitespace-nowrap">
+                            <span className="text-[11px] font-semibold text-[#D45B27] whitespace-nowrap">
                               Đang chọn
                             </span>
                           )}
@@ -263,7 +263,7 @@ export const FanpageCrmPanel: React.FC<FanpageCrmPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowReassign((p) => !p)}
-                    className="text-[12px] font-semibold text-[#3B49DF] hover:underline whitespace-nowrap"
+                    className="text-[12px] font-semibold text-[#D45B27] hover:underline whitespace-nowrap"
                   >
                     {showReassign ? 'Đóng tìm kiếm' : 'Đổi / Gán hồ sơ'}
                   </button>
@@ -319,7 +319,7 @@ export const FanpageCrmPanel: React.FC<FanpageCrmPanelProps> = ({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Tìm theo tên, CIF hoặc SĐT..."
-                        className="w-full h-8 pl-8 pr-3 text-[12px] bg-[#F8FAFC] border border-[#DCE3EE] rounded-lg focus:outline-none focus:bg-white focus:border-[#3B49DF]"
+                        className="w-full h-8 pl-8 pr-3 text-[12px] bg-[#F8FAFC] border border-[#DCE3EE] rounded-lg focus:outline-none focus:bg-white focus:border-[#D45B27]"
                       />
                     </div>
                     <div className="space-y-1.5 max-h-[180px] overflow-y-auto">
@@ -342,7 +342,7 @@ export const FanpageCrmPanel: React.FC<FanpageCrmPanelProps> = ({
                               onAssignNewCustomer(comment.id, cand);
                               setShowReassign(false);
                             }}
-                            className="h-7 px-2.5 rounded-md bg-[#3B49DF] hover:bg-[#2E3AC4] text-white text-[11px] font-semibold shrink-0 inline-flex items-center gap-1"
+                            className="h-7 px-2.5 rounded-md bg-[#173240] hover:bg-[#1E4052] text-white text-[11px] font-semibold shrink-0 inline-flex items-center gap-1"
                           >
                             <UserPlus size={11} />
                             Gán
@@ -399,7 +399,7 @@ export const FanpageCrmPanel: React.FC<FanpageCrmPanelProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenManualInteraction(comment)}
-                className="h-7 px-2.5 rounded-md bg-[#F05A28] hover:bg-[#D94A1A] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                className="h-7 px-2.5 rounded-md bg-[#D45B27] hover:bg-[#BE4D1C] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <Plus size={12} />
                 Tạo thủ công
@@ -447,7 +447,7 @@ export const FanpageCrmPanel: React.FC<FanpageCrmPanelProps> = ({
                         onClick={() =>
                           onViewCommentInOriginalPost(item.postId, item.commentId)
                         }
-                        className="text-[11.5px] font-semibold text-[#3B49DF] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+                        className="text-[11.5px] font-semibold text-[#D45B27] hover:underline inline-flex items-center gap-1 whitespace-nowrap"
                       >
                         <ExternalLink size={12} />
                         Xem bình luận trên bài gốc

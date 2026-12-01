@@ -24,8 +24,6 @@ import {
   CHANNEL_META,
   ChatChannelType,
   ChatSessionRecord,
-  COMPLETION_OUTCOMES,
-  CompletionOutcome,
   EXTRA_LOAD_TEST_SESSIONS,
   INITIAL_CHAT_SESSIONS,
   INITIAL_MANUAL_INTERACTIONS,
@@ -49,7 +47,7 @@ interface ChatSessionsWorkspaceProps {
 }
 
 type StatusFilterKey = 'all-open' | SessionLifecycleStatus;
-type ModalMode = 'update' | 'ticket' | 'transfer' | 'assist' | 'complete' | 'manual' | null;
+type ModalMode = 'update' | 'ticket' | 'transfer' | 'assist' | 'manual' | null;
 type LayoutMode = 'three-pane' | 'two-pane' | 'focus';
 
 const QUICK_EMOJIS = ['😊', '👍', '🙏', '✅', '📄', '💳', '⏳', '🎉'];
@@ -76,16 +74,16 @@ function getNowFullDateTime(): string {
 function getAvatarBg(tone: ChatSessionRecord['avatarTone']): string {
   switch (tone) {
     case 'navy':
-      return 'bg-[#1E3A5F] text-white';
+      return 'bg-[#1F2F3D] text-white';
     case 'indigo':
-      return 'bg-[#3B49DF] text-white';
+      return 'bg-[#2B4C65] text-white';
     case 'teal':
-      return 'bg-[#0F766E] text-white';
+      return 'bg-[#165D61] text-white';
     case 'violet':
-      return 'bg-[#4F46E5] text-white';
+      return 'bg-[#384E63] text-white';
     case 'slate':
     default:
-      return 'bg-[#E2E8F0] text-[#334155]';
+      return 'bg-[#DCE4EB] text-[#1F2F3D]';
   }
 }
 
@@ -218,9 +216,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   );
   const [modalTransferNote, setModalTransferNote] = useState('');
   const [modalAssistNote, setModalAssistNote] = useState('');
-  const [modalCompletionOutcome, setModalCompletionOutcome] =
-    useState<CompletionOutcome>('Đã xử lý qua Chat');
-  const [modalCompletionNote, setModalCompletionNote] = useState('');
 
   // Manual Interaction Modal state (STT 37)
   const [manualChannel, setManualChannel] = useState<'Call' | 'Email' | 'Chat'>('Call');
@@ -761,14 +756,40 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       setModalTransferNote('');
     } else if (mode === 'assist') {
       setModalAssistNote('');
-    } else if (mode === 'complete') {
-      setModalCompletionOutcome('Đã xử lý qua Chat');
-      setModalCompletionNote('');
     } else if (mode === 'manual') {
       setManualChannel('Call');
       setManualWorkcode(selectedSession?.workcode || WORKCODE_OPTIONS[0]);
       setManualNote('');
     }
+  };
+
+  const handleCompleteSession = () => {
+    if (!selectedSession || selectedSession.lifecycleStatus !== 'accepted') return;
+    const remainingAccepted = sessions.filter(
+      (s) => s.lifecycleStatus === 'accepted' && s.id !== selectedSession.id
+    );
+    setSessions((prev) =>
+      prev.map((s) =>
+        s.id === selectedSession.id
+          ? {
+              ...s,
+              lifecycleStatus: 'completed',
+              completedByAgent: 'ba.tuann',
+              customerWaitSec: 0,
+              subStatusText: 'Đã kết thúc',
+            }
+          : s
+      )
+    );
+    setDraftsBySession((prev) => {
+      const next = { ...prev };
+      delete next[selectedSession.id];
+      return next;
+    });
+    if (remainingAccepted.length > 0) {
+      setSelectedId(remainingAccepted[0].id);
+    }
+    onNotify?.(`Đã kết thúc phiên ${selectedSession.interactionCode}.`);
   };
 
   const handleConfirmModal = (e: React.FormEvent) => {
@@ -849,6 +870,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       const code = `TK-${Math.floor(2611300 + Math.random() * 600)}`;
       const newTk: TicketContactItem = {
         code,
+        interactionCode: selectedSession.interactionCode,
         subject: modalTicketSubject.trim() || 'Phiếu hỗ trợ khách hàng',
         channel: selectedSession.channelLabel,
         createdAt: getNowFullDateTime(),
@@ -931,49 +953,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
         )
       );
       onNotify?.('Đã gửi tín hiệu xin hỗ trợ tới Supervisor ca trực.');
-    } else if (modalMode === 'complete') {
-      const remainingAccepted = sessions.filter(
-        (s) =>
-          s.lifecycleStatus === 'accepted' && s.id !== selectedSession.id
-      );
-      setSessions((prev) =>
-        prev.map((s) =>
-          s.id === selectedSession.id
-            ? {
-                ...s,
-                lifecycleStatus: 'completed',
-                completionOutcome: modalCompletionOutcome,
-                completedByAgent: 'ba.tuann',
-                customerWaitSec: 0,
-                subStatusText: `Hoàn thành · ${modalCompletionOutcome}`,
-                messages: [
-                  ...s.messages,
-                  {
-                    id: `m-div-${Date.now()}`,
-                    sender: 'session-divider',
-                    time: nowHm,
-                    text: modalCompletionNote.trim() || 'Phiên đã hoàn thành',
-                    previousSessionCode: s.interactionCode,
-                    completedByAgent: 'ba.tuann',
-                    completedOutcome: modalCompletionOutcome,
-                    dividerSenderId: s.senderId,
-                  },
-                ],
-              }
-            : s
-        )
-      );
-      setDraftsBySession((prev) => {
-        const next = { ...prev };
-        delete next[selectedSession.id];
-        return next;
-      });
-      if (remainingAccepted.length > 0) {
-        setSelectedId(remainingAccepted[0].id);
-      }
-      onNotify?.(
-        `Đã hoàn thành phiên ${selectedSession.interactionCode} (${modalCompletionOutcome}).`
-      );
     }
 
     setModalMode(null);
@@ -1026,6 +1005,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
         const newTicket: TicketContactItem = {
           code: generatedCode,
+          interactionCode: selectedSession?.interactionCode,
           subject: payload.requestText,
           channel: selectedSession?.channelLabel || 'Chat',
           createdAt: getNowFullDateTime(),
@@ -1127,10 +1107,10 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
         onClick={() => handleSelectSession(chat.id)}
         className={`w-full px-3 py-2.5 text-left flex items-start gap-2.5 transition-colors relative ${
           isSelected
-            ? 'bg-[#F4F5FC] ring-1 ring-inset ring-[#3B49DF]'
+            ? 'bg-[#EDF3F7] ring-1 ring-inset ring-[#173240]/30'
             : hasUnread
-            ? 'bg-[#F8FAFF] hover:bg-[#F1F5FF]'
-            : 'bg-white hover:bg-[#F8FAFC]'
+            ? 'bg-[#F8FAFC] hover:bg-[#EFF4F8]'
+            : 'bg-white hover:bg-[#F7F9FB]'
         }`}
       >
         <div className="relative shrink-0 mt-0.5">
@@ -1152,9 +1132,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               <span
                 className={`text-[13px] truncate ${
                   isSelected
-                    ? 'font-bold text-[#3B49DF]'
+                    ? 'font-bold text-[#152836]'
                     : hasUnread
-                    ? 'font-extrabold text-slate-950'
+                    ? 'font-extrabold text-[#152836]'
                     : 'font-medium text-slate-700'
                 }`}
               >
@@ -1209,11 +1189,11 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   };
 
   return (
-    <div className="h-full w-full flex flex-col bg-white rounded-xl border border-[#E5E9F2] overflow-hidden shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+    <div className="h-full w-full flex flex-col bg-white rounded-xl border border-[#DCE4EB] overflow-hidden shadow-[0_1px_2px_rgba(21,40,54,0.04)]">
       {/* FIXED WORKSPACE UTILITY STRIP */}
-      <div className="h-[44px] px-4 border-b border-[#E5E9F2] bg-[#FAFBFD] flex items-center justify-between gap-3 shrink-0">
+      <div className="h-[44px] px-4 border-b border-[#E2E8EE] bg-[#F7F9FB] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="text-[12.5px] font-bold text-slate-800 whitespace-nowrap">
+          <span className="text-[12.5px] font-bold text-[#152836] whitespace-nowrap">
             Quản lý phiên chat
           </span>
           <span className="text-slate-300 hidden sm:inline">|</span>
@@ -1222,8 +1202,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
             <strong
               className={
                 countsByLifecycle.accepted >= 8
-                  ? 'text-[#D97706]'
-                  : 'text-[#3B49DF]'
+                  ? 'text-[#D45B27]'
+                  : 'text-[#173240]'
               }
             >
               {countsByLifecycle.accepted}/{MAX_CONCURRENT_SESSIONS}
@@ -1239,10 +1219,10 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
           <button
             type="button"
             onClick={handleSimulateUnreadMessage}
-            className="h-7 px-2.5 rounded-md border border-[#DCE3EE] bg-white hover:bg-slate-50 text-slate-700 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-[#F3F6F9] text-slate-700 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             title="Giả lập khách hàng gửi 1 tin nhắn mới chưa đọc"
           >
-            <BellRing size={13} className="text-[#DC2626]" />
+            <BellRing size={13} className="text-[#D45B27]" />
             <span>Giả lập 1 tin mới</span>
           </button>
 
@@ -1252,8 +1232,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
             onClick={handleToggleLoadTest}
             className={`h-7 px-2.5 rounded-md border text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               loadTestEnabled
-                ? 'bg-[#EEF2FF] border-[#3B49DF] text-[#3B49DF]'
-                : 'bg-white border-[#DCE3EE] text-slate-700 hover:bg-slate-50'
+                ? 'bg-[#EDF3F6] border-[#173240] text-[#173240]'
+                : 'bg-white border-[#DCE4EB] text-slate-700 hover:bg-[#F3F6F9]'
             }`}
             title="Giả lập 10 phiên đang xử lý đồng thời để kiểm tra chuyển phiên, SLA và bản nháp"
           >
@@ -1262,14 +1242,14 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
           </button>
 
           {/* Layout Mode Controls */}
-          <div className="flex items-center gap-0.5 p-0.5 bg-white border border-[#DCE3EE] rounded-md">
+          <div className="flex items-center gap-0.5 p-0.5 bg-white border border-[#DCE4EB] rounded-md">
             <button
               type="button"
               onClick={() => setLayoutMode('three-pane')}
               title="Bố cục dọc 3 cột cố định (Danh sách · Chat · CRM)"
               className={`p-1 rounded transition-colors ${
                 layoutMode === 'three-pane'
-                  ? 'bg-[#EEF2FF] text-[#3B49DF]'
+                  ? 'bg-[#173240] text-white'
                   : 'text-slate-400 hover:text-slate-700'
               }`}
             >
@@ -1281,7 +1261,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               title="Bố cục 2 cột (Danh sách · Chat)"
               className={`p-1 rounded transition-colors ${
                 layoutMode === 'two-pane'
-                  ? 'bg-[#EEF2FF] text-[#3B49DF]'
+                  ? 'bg-[#173240] text-white'
                   : 'text-slate-400 hover:text-slate-700'
               }`}
             >
@@ -1293,7 +1273,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               title="Mở rộng tối đa khung Chat"
               className={`p-1 rounded transition-colors ${
                 layoutMode === 'focus'
-                  ? 'bg-[#EEF2FF] text-[#3B49DF]'
+                  ? 'bg-[#173240] text-white'
                   : 'text-slate-400 hover:text-slate-700'
               }`}
             >
@@ -1324,7 +1304,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Tìm tên, SĐT, CIF, SenderID, mã..."
-                    className="w-full h-8 pl-8 pr-7 text-[12px] bg-[#F8FAFC] border border-[#DCE3EE] rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#3B49DF] transition-colors"
+                    className="w-full h-8 pl-8 pr-7 text-[12px] bg-[#F5F7F9] border border-[#DCE4EB] rounded-lg text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#173240] transition-colors"
                   />
                   {searchQuery && (
                     <button
@@ -1340,7 +1320,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               </div>
 
               {/* 4-State Lifecycle Tabs (STT 30): Đang mở | Mới | Đã phân công | Đã tiếp nhận | Hoàn thành */}
-              <div className="px-3 pb-2 border-b border-[#E5E9F2] flex items-center gap-1 overflow-x-auto shrink-0">
+              <div className="px-3 pb-2 border-b border-[#E2E8EE] flex items-center gap-1 overflow-x-auto shrink-0">
                 {(
                   [
                     {
@@ -1372,16 +1352,16 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       key={tab.key}
                       type="button"
                       onClick={() => setStatusFilter(tab.key)}
-                      className={`h-7 px-2 rounded-md text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 ${
+                      className={`h-7 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                         active
-                          ? 'bg-[#3B49DF] text-white'
-                          : 'bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                          ? 'bg-[#1A2D3B] text-white'
+                          : 'bg-[#F3F6F8] text-slate-600 hover:bg-[#E7EEF3] hover:text-[#152836]'
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
                         className={`font-mono tabular-nums text-[10.5px] ${
-                          active ? 'text-indigo-100' : 'text-slate-400'
+                          active ? 'text-slate-300' : 'text-slate-400'
                         }`}
                       >
                         {tab.count}
@@ -1392,7 +1372,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               </div>
 
               {/* Channel Filter Tabs — Icon-only with Unread Message Counts (STT 30, 39) */}
-              <div className="px-3 py-2 border-b border-[#EEF2F6] flex items-center gap-1.5 shrink-0 bg-[#FAFBFD]">
+              <div className="px-3 py-2 border-b border-[#E8EEF3] flex items-center gap-1.5 shrink-0 bg-[#F9FBFC]">
                 <button
                   type="button"
                   onClick={() => setChannelFilter('all')}
@@ -1400,8 +1380,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   title={`Tất cả kênh: ${channelStats.all.sessions} phiên · ${channelStats.all.unread} tin chưa đọc`}
                   className={`relative h-8 px-2.5 rounded-lg inline-flex items-center justify-center gap-1 border transition-colors ${
                     channelFilter === 'all'
-                      ? 'bg-[#EEF2FF] border-[#3B49DF] text-[#3B49DF]'
-                      : 'bg-white border-[#E5E9F2] text-slate-600 hover:bg-slate-50'
+                      ? 'bg-[#EDF3F6] border-[#1A2D3B] text-[#1A2D3B]'
+                      : 'bg-white border-[#DCE4EB] text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <Layers size={15} />
@@ -1425,8 +1405,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                         title={`${CHANNEL_META[ch].label}: ${stat.sessions} phiên · ${stat.unread} tin chưa đọc`}
                         className={`relative h-8 px-2 rounded-lg inline-flex items-center justify-center gap-1 border transition-colors ${
                           active
-                            ? 'bg-[#EEF2FF] border-[#3B49DF] text-[#3B49DF]'
-                            : 'bg-white border-[#E5E9F2] text-slate-600 hover:bg-slate-50'
+                            ? 'bg-[#EDF3F6] border-[#1A2D3B] text-[#1A2D3B]'
+                            : 'bg-white border-[#DCE4EB] text-slate-600 hover:bg-slate-50'
                         }`}
                       >
                         <ChannelIcon channel={ch} size="xs" />
@@ -1469,14 +1449,14 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                             }}
                             className={`rounded-xl border p-2.5 cursor-pointer transition-colors ${
                               selectedSession?.id === s.id
-                                ? 'border-[#3B49DF] bg-[#F4F5FC]'
-                                : 'border-[#E5E9F2] bg-[#FAFBFD] hover:border-[#A5B4FC]'
+                                ? 'border-[#1A2D3B] bg-[#EDF3F7]'
+                                : 'border-[#E2E8EE] bg-[#F9FBFC] hover:border-[#94A3B8]'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="flex items-center gap-2 min-w-0">
                                 <ChannelIcon channel={s.channel} size="sm" />
-                                <span className="text-[12.5px] font-bold text-slate-900 truncate">
+                                <span className="text-[12.5px] font-bold text-[#152836] truncate">
                                   {cust?.name}
                                 </span>
                               </div>
@@ -1484,7 +1464,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                             <p className="mt-1 text-[12px] text-slate-600 line-clamp-1">
                               {s.lastMessagePreview}
                             </p>
-                            <div className="mt-2 pt-2 border-t border-[#E5E9F2] flex items-center justify-between gap-2">
+                            <div className="mt-2 pt-2 border-t border-[#E2E8EE] flex items-center justify-between gap-2">
                               <span
                                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono tabular-nums text-[10.5px] font-bold ${sla.badgeClass}`}
                               >
@@ -1498,7 +1478,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                                     e.stopPropagation();
                                     handleAssignToMe(s.id);
                                   }}
-                                  className="h-6 px-2 rounded border border-[#DCE3EE] bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700"
+                                  className="h-6 px-2 rounded border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700"
                                 >
                                   Phân công
                                 </button>
@@ -1508,7 +1488,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                                     e.stopPropagation();
                                     handleAcceptSession(s.id);
                                   }}
-                                  className="h-6 px-2.5 rounded bg-[#3B49DF] hover:bg-[#2F3CC7] text-white text-[11px] font-semibold"
+                                  className="h-6 px-2.5 rounded bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[11px] font-semibold"
                                 >
                                   Tiếp nhận
                                 </button>
@@ -1523,9 +1503,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 {/* 2. ĐÃ PHÂN CÔNG (Mời nhận) */}
                 {(statusFilter === 'all-open' || statusFilter === 'assigned') &&
                   visibleAssigned.length > 0 && (
-                    <div className="px-3 pt-2.5 pb-2 space-y-2 border-b border-[#EEF2F6]">
+                    <div className="px-3 pt-2.5 pb-2 space-y-2 border-b border-[#E8EEF3]">
                       <div className="flex items-center justify-between">
-                        <span className="text-[10.5px] font-bold tracking-wide text-[#3B49DF] uppercase">
+                        <span className="text-[10.5px] font-bold tracking-wide text-[#C8501F] uppercase">
                           ĐÃ PHÂN CÔNG · MỜI NHẬN ({visibleAssigned.length})
                         </span>
                       </div>
@@ -1549,8 +1529,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                             }}
                             className={`rounded-xl border p-2.5 transition-colors cursor-pointer ${
                               selectedSession?.id === inv.id
-                                ? 'border-[#3B49DF] bg-[#F4F5FC]'
-                                : 'border-[#DCE3F8] bg-[#F8FAFF] hover:border-[#A5B4FC]'
+                                ? 'border-[#D45B27] bg-[#FFF9F6]'
+                                : 'border-[#F3CDBB] bg-white hover:border-[#D45B27]'
                             }`}
                           >
                             <div className="flex items-start gap-2.5">
@@ -1568,13 +1548,13 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-1.5">
-                                  <span className="text-[12.5px] font-bold text-slate-900 truncate">
+                                  <span className="text-[12.5px] font-bold text-[#152836] truncate">
                                     {cust?.name}
                                   </span>
                                 </div>
                                 {inv.transferFrom && (
-                                  <div className="text-[10.5px] font-semibold text-[#6D28D9]">
-                                    Chuyển từ {inv.transferFrom}
+                                  <div className="text-[10.5px] font-semibold text-[#173240]">
+                                    CHUYỂN TỪ {inv.transferFrom.toUpperCase()}
                                   </div>
                                 )}
                                 <p className="mt-0.5 text-[11.5px] text-slate-600 line-clamp-1">
@@ -1584,7 +1564,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                             </div>
 
                             {inv.handoverNote && (
-                              <div className="mt-2 px-2 py-1.5 rounded-lg bg-white border border-dashed border-[#CBD5E1] text-[11px] text-slate-600">
+                              <div className="mt-2 px-2 py-1.5 rounded-lg bg-[#F7F9FB] border border-dashed border-[#CBD5E1] text-[11px] text-slate-600">
                                 <strong className="text-slate-800">
                                   Ghi chú:{' '}
                                 </strong>
@@ -1592,15 +1572,15 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                               </div>
                             )}
 
-                            <div className="mt-2 pt-2 border-t border-[#E5E9F2] flex items-center justify-between gap-2">
+                            <div className="mt-2 pt-2 border-t border-[#E8EEF3] flex items-center justify-between gap-2">
                               <div className="min-w-0 flex-1">
                                 <div className="h-1 w-full bg-slate-200 rounded-full overflow-hidden mb-1">
                                   <div
-                                    className="h-full bg-[#3B49DF] transition-[width] duration-500"
+                                    className="h-full bg-[#D45B27] transition-[width] duration-500"
                                     style={{ width: `${pct}%` }}
                                   />
                                 </div>
-                                <span className="text-[10.5px] font-mono tabular-nums font-semibold text-[#DC2626]">
+                                <span className="text-[10.5px] font-mono tabular-nums font-semibold text-[#C8501F]">
                                   Còn {formatMmSs(rem)} để nhận
                                 </span>
                               </div>
@@ -1611,7 +1591,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                                     e.stopPropagation();
                                     handleDeclineAssigned(inv.id);
                                   }}
-                                  className="h-6 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] font-medium text-slate-600 hover:bg-slate-50"
+                                  className="h-6 px-2 rounded border border-[#DCE4EB] bg-white text-[11.5px] font-medium text-slate-600 hover:bg-slate-50"
                                 >
                                   Từ chối
                                 </button>
@@ -1621,7 +1601,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                                     e.stopPropagation();
                                     handleAcceptSession(inv.id);
                                   }}
-                                  className="h-6 px-2.5 rounded bg-[#3B49DF] hover:bg-[#2F3CC7] text-white text-[11.5px] font-semibold"
+                                  className="h-6 px-2.5 rounded bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[11.5px] font-semibold"
                                 >
                                   Nhận
                                 </button>
@@ -1646,7 +1626,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                         Không có phiên đang xử lý khớp bộ lọc.
                       </div>
                     ) : (
-                      <div className="divide-y divide-[#F1F5F9]">
+                      <div className="divide-y divide-[#F1F5F7]">
                         {visibleAccepted.map(renderSessionRow)}
                       </div>
                     )}
@@ -1655,7 +1635,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
                 {/* 4. HOÀN THÀNH */}
                 {statusFilter === 'completed' && (
-                  <div className="divide-y divide-[#F1F5F9]">
+                  <div className="divide-y divide-[#F1F5F7]">
                     {visibleCompleted.length === 0 ? (
                       <div className="px-4 py-8 text-center text-[12px] text-slate-400">
                         Chưa có phiên hoàn thành khớp bộ lọc.
@@ -1671,8 +1651,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                             onClick={() => handleSelectSession(chat.id)}
                             className={`w-full px-3 py-2.5 text-left flex items-start gap-2.5 transition-colors ${
                               isSelected
-                                ? 'bg-[#F4F5FC] ring-1 ring-inset ring-[#3B49DF]'
-                                : 'bg-white hover:bg-[#F8FAFC]'
+                                ? 'bg-[#EDF3F7] ring-1 ring-inset ring-[#173240]/30'
+                                : 'bg-white hover:bg-[#F7F9FB]'
                             }`}
                           >
                             <div className="relative shrink-0 mt-0.5">
@@ -1740,9 +1720,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               aria-orientation="vertical"
               aria-label="Kéo để thay đổi độ rộng danh sách hội thoại"
               title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
-              className="w-1.5 shrink-0 bg-[#EEF2F6] hover:bg-[#3B49DF]/40 active:bg-[#3B49DF] cursor-col-resize transition-colors flex items-center justify-center group"
+              className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
             >
-              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#3B49DF]" />
+              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
             </div>
           </>
         )}
@@ -1759,7 +1739,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
           {selectedSession && activeCustomer && activeSla ? (
             <>
               {/* Top Session Header */}
-              <div className="px-4 py-2.5 border-b border-[#E5E9F2] flex items-center justify-between gap-3 shrink-0 bg-white">
+              <div className="px-4 py-2.5 border-b border-[#E2E8EE] flex items-center justify-between gap-3 shrink-0 bg-white">
                 <div className="flex items-center gap-2.5 min-w-0">
                   {!showLeftPane && (
                     <button
@@ -1767,7 +1747,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       onClick={() => {
                         setLayoutMode('three-pane');
                       }}
-                      className="p-1.5 rounded-md border border-[#DCE3EE] text-slate-500 hover:text-[#3B49DF] hover:bg-[#F4F5FC] shrink-0"
+                      className="p-1.5 rounded-md border border-[#DCE4EB] text-slate-500 hover:text-[#173240] hover:bg-[#EDF3F6] shrink-0"
                       title="Mở lại danh sách hội thoại"
                     >
                       <PanelLeftOpen size={14} />
@@ -1824,7 +1804,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               </div>
 
               {/* Action Toolbar (3 core actions on a single line) */}
-              <div className="px-4 py-2 border-b border-[#E5E9F2] bg-white flex items-center justify-between gap-2 shrink-0">
+              <div className="px-4 py-2 border-b border-[#E2E8EE] bg-white flex items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
@@ -1837,13 +1817,13 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     }}
                     className={`h-7 px-2.5 rounded-md border text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                       ticketWorkspaceOpen
-                        ? 'border-[#F05A28] bg-[#FFF5F0] text-[#EA580C]'
-                        : 'border-[#DCE3EE] bg-white hover:bg-[#F8FAFC] text-slate-700'
+                        ? 'border-[#D45B27] bg-[#FFF5F0] text-[#C8501F]'
+                        : 'border-[#DCE4EB] bg-white hover:bg-[#F6F8FA] text-slate-700'
                     }`}
                   >
                     <Ticket
                       size={13}
-                      className={ticketWorkspaceOpen ? 'text-[#F05A28]' : 'text-slate-500'}
+                      className={ticketWorkspaceOpen ? 'text-[#D45B27]' : 'text-slate-500'}
                     />
                     <span>{ticketWorkspaceOpen ? 'Đang mở ticket' : 'Tạo ticket'}</span>
                   </button>
@@ -1851,7 +1831,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     type="button"
                     onClick={() => openModal('transfer')}
                     disabled={selectedSession.lifecycleStatus !== 'accepted'}
-                    className="h-7 px-2.5 rounded-md border border-[#DCE3EE] bg-white hover:bg-[#F8FAFC] disabled:opacity-45 disabled:cursor-not-allowed text-[12px] font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                    className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-[#F6F8FA] disabled:opacity-45 disabled:cursor-not-allowed text-[12px] font-medium text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
                   >
                     <ArrowLeftRight size={13} className="text-slate-500" />
                     <span>Chuyển</span>
@@ -1861,25 +1841,25 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 {selectedSession.lifecycleStatus === 'accepted' ? (
                   <button
                     type="button"
-                    onClick={() => openModal('complete')}
-                    className="h-7 px-3 rounded-md bg-[#16A34A] hover:bg-[#15803D] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    onClick={handleCompleteSession}
+                    className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#B84A1E] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <CheckCircle2 size={13.5} />
-                    <span>Hoàn thành phiên</span>
+                    <span>Kết thúc phiên</span>
                   </button>
                 ) : selectedSession.lifecycleStatus === 'assigned' ? (
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => handleDeclineAssigned(selectedSession.id)}
-                      className="h-7 px-2.5 rounded-md border border-[#DCE3EE] text-[12px] font-medium text-slate-600 hover:bg-slate-50"
+                      className="h-7 px-2.5 rounded-md border border-[#DCE4EB] text-[12px] font-medium text-slate-600 hover:bg-slate-50"
                     >
                       Từ chối
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAcceptSession(selectedSession.id)}
-                      className="h-7 px-3 rounded-md bg-[#3B49DF] hover:bg-[#2F3CC7] text-white text-[12px] font-semibold inline-flex items-center gap-1.5"
+                      className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold inline-flex items-center gap-1.5"
                     >
                       <UserCheck size={13.5} />
                       <span>Tiếp nhận</span>
@@ -1889,7 +1869,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => handleAcceptSession(selectedSession.id)}
-                    className="h-7 px-3 rounded-md bg-[#3B49DF] hover:bg-[#2F3CC7] text-white text-[12px] font-semibold inline-flex items-center gap-1.5"
+                    className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold inline-flex items-center gap-1.5"
                   >
                     <UserCheck size={13.5} />
                     <span>Tiếp nhận từ hàng đợi</span>
@@ -1901,8 +1881,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 )}
               </div>
 
-              {/* Message Timeline (Full Bot History with Roles + Session Dividers STT 31 & 42) */}
-              <div className="flex-1 overflow-y-auto sidebar-scroll px-5 py-4 bg-[#FAFBFD] space-y-4">
+              {/* Message Timeline (Full Bot History with Roles) */}
+              <div className="flex-1 overflow-y-auto sidebar-scroll px-5 py-4 bg-white space-y-4">
                 <div className="text-center">
                   <span className="text-[10.5px] font-bold tracking-wider text-slate-400 uppercase">
                     HÔM NAY · 10/11/2026
@@ -1910,42 +1890,10 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </div>
 
                 {selectedSession.messages.map((msg) => {
-                  // Session Divider showing Agent who completed + SenderID (STT 42)
-                  if (msg.sender === 'session-divider') {
-                    return (
-                      <div key={msg.id} className="py-2">
-                        <div className="flex items-center gap-3">
-                          <div className="flex-1 h-px bg-[#CBD5E1]" />
-                          <div className="px-3 py-1.5 rounded-lg bg-white border border-[#DCE3EE] text-[11.5px] text-slate-600 text-center">
-                            <div className="font-bold text-slate-800">
-                              Phân cách phiên · {msg.previousSessionCode}{' '}
-                              {msg.completedOutcome ? `(${msg.completedOutcome})` : ''}
-                            </div>
-                            <div className="mt-0.5 text-[11px] text-slate-500 flex items-center justify-center gap-2 flex-wrap">
-                              <span>
-                                Agent hoàn thành:{' '}
-                                <strong className="text-[#3B49DF]">
-                                  {msg.completedByAgent}
-                                </strong>
-                              </span>
-                              <span className="text-slate-300">·</span>
-                              <span className="font-mono text-slate-600">
-                                SenderID: {msg.dividerSenderId || selectedSession.senderId}
-                              </span>
-                              <span className="text-slate-300">·</span>
-                              <span className="font-mono tabular-nums">{msg.time}</span>
-                            </div>
-                          </div>
-                          <div className="flex-1 h-px bg-[#CBD5E1]" />
-                        </div>
-                      </div>
-                    );
-                  }
-
                   if (msg.sender === 'system' || msg.sender === 'routing') {
                     return (
                       <div key={msg.id} className="flex justify-center">
-                        <div className="px-3 py-1.5 rounded-lg bg-[#EFF3F8] text-[11.5px] text-slate-600 text-center max-w-[90%]">
+                        <div className="px-4 py-1.5 rounded-full bg-[#EFF3F6] text-[11.5px] text-slate-600 text-center max-w-[90%]">
                           <span className="font-bold text-slate-700">
                             {msg.sender === 'system' ? 'HỆ THỐNG' : 'ĐỊNH TUYẾN'}
                           </span>
@@ -1963,17 +1911,17 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     return (
                       <div key={msg.id} className="flex flex-col items-end">
                         <div className="mb-1 flex items-center gap-1.5 text-[10.5px]">
-                          <span className="font-bold tracking-wide text-[#3B49DF] uppercase">
+                          <span className="font-bold tracking-wide text-[#173240] uppercase">
                             AGENT · {msg.senderLabel || 'ba.tuann'}
                           </span>
                           <span className="font-mono tabular-nums text-slate-400">
                             {msg.time}
                           </span>
                         </div>
-                        <div className="max-w-[76%] rounded-xl rounded-tr-xs bg-[#EEF2FF] border border-[#D7E0FA] px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-800">
+                        <div className="max-w-[76%] rounded-2xl rounded-tr-xs bg-[#E5EFF7] border border-[#D4E3F0] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#152836]">
                           <p className="whitespace-pre-wrap">{msg.text}</p>
                           {msg.attachment && (
-                            <div className="mt-1.5 pt-1.5 border-t border-[#D7E0FA] inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#3B49DF]">
+                            <div className="mt-1.5 pt-1.5 border-t border-[#CBDCEB] inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#173240]">
                               <Paperclip size={12} />
                               <span>{msg.attachment}</span>
                             </div>
@@ -1989,7 +1937,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       <div className="mb-1 flex items-center gap-1.5 text-[10.5px]">
                         <span
                           className={`font-bold tracking-wide uppercase ${
-                            isBot ? 'text-[#0D9488]' : 'text-slate-700'
+                            isBot ? 'text-[#1D6B68]' : 'text-[#152836]'
                           }`}
                         >
                           {isBot ? 'BOT' : 'KHÁCH HÀNG'}
@@ -2003,13 +1951,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           {msg.time}
                         </span>
                       </div>
-                      <div
-                        className={`max-w-[76%] rounded-xl rounded-tl-xs px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-800 ${
-                          isBot
-                            ? 'bg-[#F0FDFA] border border-[#CCFBF1]'
-                            : 'bg-white border border-[#E5E9F2]'
-                        }`}
-                      >
+                      <div className="max-w-[76%] rounded-2xl rounded-tl-xs px-3.5 py-2.5 text-[13px] leading-relaxed text-[#152836] bg-[#EFF3F6] border border-[#E4EBF1]">
                         <p className="whitespace-pre-wrap">{msg.text}</p>
                       </div>
                     </div>
@@ -2041,13 +1983,13 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           key={tpl.id}
                           type="button"
                           onClick={() => handleInsertTemplate(tpl.content)}
-                          className="w-full px-3.5 py-2 text-left hover:bg-[#F4F5FC] transition-colors"
+                          className="w-full px-3.5 py-2 text-left hover:bg-[#EDF3F6] transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[12px] font-semibold text-slate-800">
                               {tpl.title}
                             </span>
-                            <span className="text-[11px] font-mono text-[#3B49DF]">
+                            <span className="text-[11px] font-mono text-[#D45B27]">
                               {tpl.shortcut}
                             </span>
                           </div>
@@ -2061,7 +2003,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 )}
 
                 {emojiPickerOpen && (
-                  <div className="absolute left-36 bottom-[72px] z-30 bg-white border border-[#DCE3EE] rounded-lg shadow-lg p-1.5 flex items-center gap-1">
+                  <div className="absolute left-36 bottom-[72px] z-30 bg-white border border-[#DCE4EB] rounded-lg shadow-lg p-1.5 flex items-center gap-1">
                     {QUICK_EMOJIS.map((em) => (
                       <button
                         key={em}
@@ -2080,10 +2022,10 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 )}
 
                 {selectedSession.lifecycleStatus === 'accepted' ? (
-                  <div className="rounded-xl border border-[#DCE3EE] bg-white focus-within:border-[#3B49DF] transition-colors">
+                  <div className="rounded-xl border border-[#DCE4EB] bg-white focus-within:border-[#1A2D3B] transition-colors">
                     {pendingAttachment && (
                       <div className="px-3 pt-2 flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#3B49DF] bg-[#F4F5FC] border border-[#D7E0FA] px-2 py-0.5 rounded">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-[#173240] bg-[#EDF3F6] border border-[#CBD8E3] px-2 py-0.5 rounded">
                           <Paperclip size={11.5} />
                           <span>{pendingAttachment}</span>
                           <button
@@ -2122,7 +2064,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           }}
                           className={`h-7 px-2 rounded-md text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors ${
                             templatePickerOpen
-                              ? 'bg-[#F4F5FC] text-[#3B49DF]'
+                              ? 'bg-[#EDF3F6] text-[#173240]'
                               : 'text-slate-600 hover:bg-slate-100'
                           }`}
                         >
@@ -2166,7 +2108,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
                       <div className="flex items-center gap-2.5">
                         {currentDraftText.trim().length > 0 && (
-                          <span className="text-[11px] font-medium text-[#D97706] hidden sm:inline">
+                          <span className="text-[11px] font-medium text-[#D45B27] hidden sm:inline">
                             Đã lưu nháp tạm
                           </span>
                         )}
@@ -2179,8 +2121,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           disabled={!currentDraftText.trim() && !pendingAttachment}
                           className={`h-7 w-8 rounded-md inline-flex items-center justify-center transition-colors ${
                             currentDraftText.trim() || pendingAttachment
-                              ? 'bg-[#3B49DF] hover:bg-[#2F3CC7] text-white'
-                              : 'bg-[#EEF2FF] text-[#A5B4FC] cursor-not-allowed'
+                              ? 'bg-[#D45B27] hover:bg-[#BC4C1D] text-white'
+                              : 'bg-[#F2C3AE] text-white cursor-not-allowed'
                           }`}
                           title="Gửi tin nhắn (Enter)"
                         >
@@ -2190,7 +2132,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-[#E5E9F2] bg-[#F8FAFC] px-4 py-2.5 flex items-center justify-between gap-3">
+                  <div className="rounded-xl border border-[#E2E8EE] bg-[#F7F9FB] px-4 py-2.5 flex items-center justify-between gap-3">
                     <span className="text-[12px] text-slate-600">
                       {selectedSession.lifecycleStatus === 'completed'
                         ? `Phiên đã hoàn thành (${selectedSession.completionOutcome || 'Đã xử lý'}).`
@@ -2200,7 +2142,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAcceptSession(selectedSession.id)}
-                        className="h-7 px-3 rounded-md bg-[#3B49DF] hover:bg-[#2F3CC7] text-white text-[12px] font-semibold whitespace-nowrap"
+                        className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold whitespace-nowrap"
                       >
                         Tiếp nhận ngay
                       </button>
@@ -2227,9 +2169,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               aria-orientation="vertical"
               aria-label="Kéo để thay đổi độ rộng ngăn CRM"
               title="Kéo để thay đổi độ rộng ngăn CRM (nhấp đúp để đặt lại)"
-              className="w-1.5 shrink-0 bg-[#EEF2F6] hover:bg-[#3B49DF]/40 active:bg-[#3B49DF] cursor-col-resize transition-colors flex items-center justify-center group"
+              className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
             >
-              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#3B49DF]" />
+              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
             </div>
 
             <div
@@ -2239,7 +2181,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               <ChatCrmPanel
                 session={selectedSession}
                 tickets={activeCustomerTickets}
+                ticketsByCustomer={ticketsByCustomer}
                 manualInteractions={activeCustomerManuals}
+                allManualInteractions={manualInteractions}
                 onSwitchCustomer={handleSwitchCustomer}
                 onAddCustomerToSenderId={handleAddCustomerToSenderId}
                 onUpdateCustomer={handleSaveCustomerFromTicket}
@@ -2265,9 +2209,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               aria-orientation="vertical"
               aria-label="Kéo để thay đổi độ rộng khung chat và phiếu yêu cầu"
               title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
-              className="w-1.5 shrink-0 bg-[#EEF2F6] hover:bg-[#3B49DF]/40 active:bg-[#3B49DF] cursor-col-resize transition-colors flex items-center justify-center group"
+              className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
             >
-              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#3B49DF]" />
+              <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
             </div>
 
             <div className="flex-1 min-w-[360px] h-full overflow-hidden">
@@ -2275,7 +2219,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 session={selectedSession}
                 customer={activeCustomer}
                 tickets={activeCustomerTickets}
+                ticketsByCustomer={ticketsByCustomer}
                 manualInteractions={activeCustomerManuals}
+                allManualInteractions={manualInteractions}
                 initialTicketCode={activeTicketCode}
                 onSaveTicket={handleSaveTicketFromWorkspace}
                 onSaveCustomer={handleSaveCustomerFromTicket}
@@ -2304,7 +2250,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 {modalMode === 'ticket' && 'Tạo phiếu ghi (Ticket)'}
                 {modalMode === 'transfer' && 'Chuyển phiên hội thoại'}
                 {modalMode === 'assist' && 'Gửi yêu cầu xin hỗ trợ'}
-                {modalMode === 'complete' && 'Đánh dấu hoàn thành phiên'}
                 {modalMode === 'manual' && 'Tạo tương tác thủ công (Call / Email / Chat)'}
               </h3>
               <button
@@ -2326,49 +2271,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </div>
               )}
 
-              {modalMode === 'complete' && (
-                <>
-                  <div>
-                    <label className="block text-[12px] font-semibold text-slate-700 mb-1.5">
-                      Kết quả xử lý phiên
-                    </label>
-                    <div className="space-y-1.5">
-                      {COMPLETION_OUTCOMES.map((opt) => (
-                        <label
-                          key={opt}
-                          className={`flex items-center gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${
-                            modalCompletionOutcome === opt
-                              ? 'border-[#3B49DF] bg-[#F4F5FC] text-[#3B49DF] font-semibold'
-                              : 'border-[#DCE3EE] bg-white text-slate-700 hover:bg-slate-50'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="completion-outcome"
-                            checked={modalCompletionOutcome === opt}
-                            onChange={() => setModalCompletionOutcome(opt)}
-                            className="accent-[#3B49DF]"
-                          />
-                          <span>{opt}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-[12px] font-semibold text-slate-700 mb-1">
-                      Ghi chú kết thúc (tùy chọn)
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={modalCompletionNote}
-                      onChange={(e) => setModalCompletionNote(e.target.value)}
-                      placeholder="Nhập tóm tắt kết quả xử lý hoặc số lần gọi ra..."
-                      className="w-full p-2.5 rounded-lg border border-[#DCE3EE] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
-                    />
-                  </div>
-                </>
-              )}
-
               {modalMode === 'manual' && (
                 <>
                   <div>
@@ -2383,8 +2285,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           onClick={() => setManualChannel(ch)}
                           className={`h-9 rounded-lg border text-[12.5px] font-semibold transition-colors ${
                             manualChannel === ch
-                              ? 'border-[#3B49DF] bg-[#EEF2FF] text-[#3B49DF]'
-                              : 'border-[#DCE3EE] bg-white text-slate-600 hover:bg-slate-50'
+                              ? 'border-[#173240] bg-[#EDF3F6] text-[#173240]'
+                              : 'border-[#DCE4EB] bg-white text-slate-600 hover:bg-slate-50'
                           }`}
                         >
                           {ch}
@@ -2399,7 +2301,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <select
                       value={manualWorkcode}
                       onChange={(e) => setManualWorkcode(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-[#DCE3EE] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DCE4EB] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     >
                       {WORKCODE_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
@@ -2417,7 +2319,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       value={manualNote}
                       onChange={(e) => setManualNote(e.target.value)}
                       placeholder="Ghi nhận nội dung trao đổi khi màn hình tiếp nhận không bật tự động..."
-                      className="w-full p-2.5 rounded-lg border border-[#DCE3EE] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full p-2.5 rounded-lg border border-[#DCE4EB] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     />
                   </div>
                 </>
@@ -2432,7 +2334,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <select
                       value={modalWorkcode}
                       onChange={(e) => setModalWorkcode(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-[#DCE3EE] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DCE4EB] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     >
                       {WORKCODE_OPTIONS.map((opt) => (
                         <option key={opt} value={opt}>
@@ -2450,7 +2352,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       value={modalNote}
                       onChange={(e) => setModalNote(e.target.value)}
                       placeholder="Nhập ghi chú kết quả trao đổi..."
-                      className="w-full p-2.5 rounded-lg border border-[#DCE3EE] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full p-2.5 rounded-lg border border-[#DCE4EB] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     />
                   </div>
                 </>
@@ -2467,7 +2369,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       required
                       value={modalTicketSubject}
                       onChange={(e) => setModalTicketSubject(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-[#DCE3EE] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DCE4EB] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     />
                   </div>
                   <div>
@@ -2481,7 +2383,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           e.target.value as 'Cao' | 'Trung bình' | 'Thấp'
                         )
                       }
-                      className="w-full h-9 px-3 rounded-lg border border-[#DCE3EE] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DCE4EB] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     >
                       <option value="Cao">Cao</option>
                       <option value="Trung bình">Trung bình</option>
@@ -2500,7 +2402,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <select
                       value={modalTransferTarget}
                       onChange={(e) => setModalTransferTarget(e.target.value)}
-                      className="w-full h-9 px-3 rounded-lg border border-[#DCE3EE] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-9 px-3 rounded-lg border border-[#DCE4EB] bg-white text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     >
                       {TRANSFER_TARGETS.map((t) => (
                         <option key={t.id} value={t.id}>
@@ -2518,7 +2420,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       value={modalTransferNote}
                       onChange={(e) => setModalTransferNote(e.target.value)}
                       placeholder="Tóm tắt tình trạng xác thực & nội dung cần xử lý..."
-                      className="w-full p-2.5 rounded-lg border border-[#DCE3EE] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full p-2.5 rounded-lg border border-[#DCE4EB] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                     />
                   </div>
                 </>
@@ -2534,29 +2436,25 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     value={modalAssistNote}
                     onChange={(e) => setModalAssistNote(e.target.value)}
                     placeholder="Ví dụ: Xin phê duyệt tra soát gấp cho khách hàng VIP Gold..."
-                    className="w-full p-2.5 rounded-lg border border-[#DCE3EE] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                    className="w-full p-2.5 rounded-lg border border-[#DCE4EB] text-[12.5px] text-slate-800 focus:outline-none focus:border-[#173240]"
                   />
                 </div>
               )}
             </div>
 
-            <div className="px-5 py-3 bg-[#FAFBFD] border-t border-[#E5E9F2] flex items-center justify-end gap-2">
+            <div className="px-5 py-3 bg-[#F7F9FB] border-t border-[#E2E8EE] flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setModalMode(null)}
-                className="h-8 px-3.5 rounded-lg border border-[#DCE3EE] bg-white text-[12.5px] font-medium text-slate-600 hover:bg-slate-50"
+                className="h-8 px-3.5 rounded-lg border border-[#DCE4EB] bg-white text-[12.5px] font-medium text-slate-600 hover:bg-slate-50"
               >
                 Hủy
               </button>
               <button
                 type="submit"
-                className={`h-8 px-4 rounded-lg text-white text-[12.5px] font-semibold transition-colors ${
-                  modalMode === 'complete'
-                    ? 'bg-[#16A34A] hover:bg-[#15803D]'
-                    : 'bg-[#3B49DF] hover:bg-[#2F3CC7]'
-                }`}
+                className="h-8 px-4 rounded-lg text-white text-[12.5px] font-semibold transition-colors bg-[#D45B27] hover:bg-[#B84A1E]"
               >
-                {modalMode === 'complete' ? 'Xác nhận hoàn thành' : 'Xác nhận'}
+                Xác nhận
               </button>
             </div>
           </form>

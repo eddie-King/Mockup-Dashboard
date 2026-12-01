@@ -636,7 +636,7 @@ export const FanpageCommentTab: React.FC<FanpageCommentTabProps> = ({
             <button
               type="button"
               onClick={onOpenWorkspace}
-              className="text-[12.5px] font-semibold text-[#3B49DF] hover:underline whitespace-nowrap"
+              className="text-[12.5px] font-semibold text-[#D45B27] hover:underline whitespace-nowrap"
             >
               Đi tới danh sách bình luận chưa phản hồi →
             </button>

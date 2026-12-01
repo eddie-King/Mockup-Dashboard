@@ -18,12 +18,15 @@ import {
   TicketContactItem,
   WORKCODE_OPTIONS,
 } from '../data/chatSessionsData';
+import { ContactHistoryTimeline } from './ContactHistoryTimeline';
 
 interface ChatTicketPanelProps {
   session: ChatSessionRecord;
   customer: LinkedCustomerProfile;
   tickets: TicketContactItem[];
+  ticketsByCustomer?: Record<string, TicketContactItem[]>;
   manualInteractions: ManualInteractionItem[];
+  allManualInteractions?: ManualInteractionItem[];
   initialTicketCode?: string | null;
   onSaveTicket: (payload: {
     code: string;
@@ -151,7 +154,9 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
   session,
   customer,
   tickets,
+  ticketsByCustomer,
   manualInteractions,
+  allManualInteractions,
   initialTicketCode,
   onSaveTicket,
   onSaveCustomer,
@@ -391,14 +396,14 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
   return (
     <div className="h-full w-full flex flex-col bg-white overflow-hidden">
       {/* Top Contextual Bar showing docked Ticket Workspace while Chat stays open */}
-      <div className="h-[42px] px-4 border-b border-[#E5E9F2] bg-[#FAFBFD] flex items-center justify-between gap-3 shrink-0">
+      <div className="h-[42px] px-4 border-b border-[#E2E8EE] bg-[#F7F9FB] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#0F172A] whitespace-nowrap">
-            <FileText size={14} className="text-[#F05A28]" />
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#152836] whitespace-nowrap">
+            <FileText size={14} className="text-[#D45B27]" />
             <span>Hồ sơ & Phiếu yêu cầu (Ticket)</span>
           </span>
           <span className="text-slate-300">·</span>
-          <span className="font-mono text-[12px] font-semibold text-[#3B49DF] truncate">
+          <span className="font-mono text-[12px] font-semibold text-[#173240] truncate">
             {selectedRowCode}
           </span>
         </div>
@@ -406,7 +411,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="h-7 px-2.5 rounded-md border border-[#DCE3EE] bg-white hover:bg-slate-50 text-[12px] font-semibold text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[12px] font-semibold text-slate-700 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           title="Đóng màn hình Ticket để quay lại 3 cột mặc định"
         >
           <X size={13.5} />
@@ -425,7 +430,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
           className="shrink-0 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white"
         >
           {/* Sub-pane 1 Tab Header */}
-          <div className="px-3.5 pt-2 border-b border-[#E5E9F2] flex items-center justify-between gap-2 shrink-0 bg-white">
+          <div className="px-3.5 pt-2 border-b border-[#E2E8EE] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-4 overflow-x-auto">
               {(
                 [
@@ -442,7 +447,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     onClick={() => setCustTab(tab.key)}
                     className={`pb-2 text-[12px] font-semibold border-b-2 transition-colors whitespace-nowrap ${
                       active
-                        ? 'border-[#F05A28] text-[#F05A28]'
+                        ? 'border-[#D45B27] text-[#D45B27]'
                         : 'border-transparent text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -456,7 +461,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
               <button
                 type="button"
                 onClick={handleCreateNewDraft}
-                className="h-7 px-2.5 rounded-md bg-[#F05A28] hover:bg-[#DC4A1A] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                className="h-7 px-2.5 rounded-md bg-[#D45B27] hover:bg-[#B84A1E] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
               >
                 <Plus size={12.5} />
                 <span>Tạo Ticket</span>
@@ -467,7 +472,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   navigator.clipboard?.writeText(customer.cif).catch(() => {});
                   onNotify?.(`Đã sao chép Mã KH ${customer.cif}.`);
                 }}
-                className="h-7 w-7 rounded-md border border-[#DCE3EE] bg-[#0F3557] text-white hover:bg-[#174873] inline-flex items-center justify-center shrink-0"
+                className="h-7 w-7 rounded-md border border-[#DCE4EB] bg-[#173240] text-white hover:bg-[#214557] inline-flex items-center justify-center shrink-0"
                 title="Sao chép Mã KH"
               >
                 <Copy size={12.5} />
@@ -488,7 +493,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       type="text"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white font-mono text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white font-mono text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     />
                   </div>
                   <div>
@@ -499,7 +504,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       type="text"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     />
                   </div>
                   <div>
@@ -510,7 +515,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       type="text"
                       value={idCard}
                       onChange={(e) => setIdCard(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-[#F8FAFC] font-mono text-[11.5px] text-slate-700 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-[#F8FAFC] font-mono text-[11.5px] text-slate-700 focus:outline-none focus:border-[#D45B27]"
                     />
                   </div>
                   <div>
@@ -535,7 +540,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       type="text"
                       value={custName}
                       onChange={(e) => setCustName(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] font-medium text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] font-medium text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     />
                   </div>
                   <div>
@@ -545,7 +550,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     <select
                       value={gender}
                       onChange={(e) => setGender(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     >
                       <option value="Nữ">Nữ</option>
                       <option value="Nam">Nam</option>
@@ -559,7 +564,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       type="text"
                       value={dob}
                       onChange={(e) => setDob(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white font-mono text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white font-mono text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     />
                   </div>
                   <div>
@@ -569,7 +574,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     <select
                       value={segmentType}
                       onChange={(e) => setSegmentType(e.target.value)}
-                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-7 px-2 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     >
                       <option value="NOR">NOR</option>
                       <option value="VIP · GOLD">VIP · GOLD</option>
@@ -588,7 +593,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     type="text"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    className="w-full h-7 px-2.5 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                    className="w-full h-7 px-2.5 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                   />
                 </div>
 
@@ -600,7 +605,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     type="text"
                     value={custNote}
                     onChange={(e) => setCustNote(e.target.value)}
-                    className="w-full h-7 px-2.5 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                    className="w-full h-7 px-2.5 rounded border border-[#DCE3EE] bg-white text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                   />
                 </div>
 
@@ -635,7 +640,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                           setTags((prev) => [...prev, nextTag]);
                         }
                       }}
-                      className="text-[11px] text-[#3B49DF] hover:underline inline-flex items-center gap-0.5 px-1"
+                      className="text-[11px] text-[#173240] hover:underline inline-flex items-center gap-0.5 px-1"
                     >
                       <Tag size={10.5} />
                       <span>+ Thẻ</span>
@@ -651,13 +656,13 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                         `Hồ sơ đầy đủ của ${custName} · CIF ${customer.cif} · SenderID ${session.senderId}`
                       )
                     }
-                    className="text-[11.5px] font-medium text-[#2563EB] hover:underline"
+                    className="text-[11.5px] font-medium text-[#173240] hover:underline"
                   >
                     Xem chi tiết
                   </button>
                   <button
                     type="submit"
-                    className="h-7 px-3 rounded-md bg-[#F05A28] hover:bg-[#DC4A1A] text-white text-[11.5px] font-semibold inline-flex items-center gap-1"
+                    className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#B84A1E] text-white text-[11.5px] font-semibold inline-flex items-center gap-1"
                   >
                     <Save size={12} />
                     <span>Lưu</span>
@@ -667,44 +672,37 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
             )}
 
             {custTab === 'history' && (
-              <div className="space-y-2 text-[12px]">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  Ticket & Cuộc gọi đi ({tickets.length}) · Thủ công ({manualInteractions.length})
-                </div>
-                {tickets.map((t) => (
-                  <button
-                    key={t.code}
-                    type="button"
-                    onClick={() =>
-                      handleSelectRow({
-                        code: t.code,
-                        workcode: workcode,
-                        dotColor: 'bg-amber-400',
-                        creator: 'ba.tuann',
-                        assignee: 'ba.tuann',
-                        group: 'Quá khứ',
-                        status: t.status,
-                        priority: t.priority,
-                        requestText: t.subject,
-                      })
-                    }
-                    className="w-full text-left p-2.5 rounded-lg border border-[#E5E9F2] hover:border-[#3B49DF] bg-[#FAFBFD] space-y-1"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-[#3B49DF]">
-                        {t.code}
-                      </span>
-                      <span className="text-[11px] font-semibold text-slate-600">
-                        {t.status}
-                      </span>
-                    </div>
-                    <div className="text-slate-700 font-medium">{t.subject}</div>
-                    <div className="text-[11px] text-slate-400 font-mono tabular-nums">
-                      {t.createdAt} · {t.outboundCalls.length} cuộc gọi đi
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <ContactHistoryTimeline
+                compact
+                session={session}
+                customer={customer}
+                tickets={tickets}
+                ticketsByCustomer={ticketsByCustomer}
+                manualInteractions={manualInteractions}
+                allManualInteractions={allManualInteractions}
+                onOpenCreateTicket={handleCreateNewDraft}
+                onOpenTicketCode={(ticketCode) => {
+                  const matchedRow = displayedRows.find((r) => r.code === ticketCode);
+                  if (matchedRow) {
+                    handleSelectRow(matchedRow);
+                    return;
+                  }
+                  const matchedTicket = tickets.find((t) => t.code === ticketCode);
+                  if (matchedTicket) {
+                    handleSelectRow({
+                      code: matchedTicket.code,
+                      workcode,
+                      dotColor: 'bg-amber-400',
+                      creator: 'ba.tuann',
+                      assignee: 'ba.tuann',
+                      group: 'Quá khứ',
+                      status: matchedTicket.status,
+                      priority: matchedTicket.priority,
+                      requestText: matchedTicket.subject,
+                    });
+                  }
+                }}
+              />
             )}
 
             {custTab === 'products' && (
@@ -745,9 +743,9 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
             )}
 
             {/* DANH SÁCH PHIẾU YÊU CẦU */}
-            <div className="pt-2 border-t border-[#E5E9F2] space-y-2">
+            <div className="pt-2 border-t border-[#E2E8EE] space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <div className="text-[11.5px] font-bold text-[#F05A28] uppercase tracking-wide">
+                <div className="text-[11.5px] font-bold text-[#D45B27] uppercase tracking-wide">
                   DANH SÁCH PHIẾU YÊU CẦU{' '}
                   <span className="text-slate-500 font-normal normal-case">
                     (10 gần nhất + Ticket phiên này)
@@ -758,18 +756,18 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   onClick={() => setWcPrioritySort((p) => !p)}
                   className={`h-6 px-2 rounded border text-[11px] font-medium transition-colors whitespace-nowrap ${
                     wcPrioritySort
-                      ? 'border-[#F05A28] bg-[#FFF5F0] text-[#F05A28]'
-                      : 'border-[#F6B296] bg-white text-[#F05A28] hover:bg-[#FFF5F0]'
+                      ? 'border-[#D45B27] bg-[#FFF5F0] text-[#D45B27]'
+                      : 'border-[#F3C4AE] bg-white text-[#C8501F] hover:bg-[#FFF5F0]'
                   }`}
                 >
                   WC by Priority
                 </button>
               </div>
 
-              <div className="border border-[#E5E9F2] rounded-lg overflow-x-auto">
+              <div className="border border-[#E2E8EE] rounded-lg overflow-x-auto">
                 <table className="w-full text-left border-collapse text-[11px]">
                   <thead>
-                    <tr className="bg-[#F8FAFC] border-b border-[#E5E9F2] text-slate-600">
+                    <tr className="bg-[#F7F9FB] border-b border-[#E2E8EE] text-slate-600">
                       <th className="py-1.5 px-2 w-7" />
                       <th className="py-1.5 px-2 font-semibold whitespace-nowrap">
                         Mã ticket
@@ -786,7 +784,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#F1F5F9]">
+                  <tbody className="divide-y divide-[#F1F5F7]">
                     {displayedRows.map((row) => {
                       const active = selectedRowCode === row.code;
                       return (
@@ -795,16 +793,16 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                           onClick={() => handleSelectRow(row)}
                           className={`cursor-pointer transition-colors ${
                             active
-                              ? 'bg-[#EAF3FF]'
-                              : 'bg-white hover:bg-[#F8FAFC]'
+                              ? 'bg-[#EDF3F7]'
+                              : 'bg-white hover:bg-[#F7F9FB]'
                           }`}
                         >
                           <td className="py-1.5 px-2">
-                            <span className="w-4 h-4 rounded-full bg-[#F05A28] text-white text-[9.5px] font-bold inline-flex items-center justify-center">
+                            <span className="w-4 h-4 rounded-full bg-[#D45B27] text-white text-[9.5px] font-bold inline-flex items-center justify-center">
                               i
                             </span>
                           </td>
-                          <td className="py-1.5 px-2 font-mono font-semibold text-[#2563EB] hover:underline whitespace-nowrap">
+                          <td className="py-1.5 px-2 font-mono font-semibold text-[#173240] hover:underline whitespace-nowrap">
                             {row.code}
                           </td>
                           <td className="py-1.5 px-2 text-slate-700 max-w-[140px] truncate">
@@ -821,7 +819,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                           </td>
                           <td className="py-1.5 px-2 whitespace-nowrap">
                             {row.group === 'Hiện tại' ? (
-                              <span className="px-1.5 py-0.5 rounded bg-white border border-[#DCE3EE] text-[10px] font-semibold text-slate-700">
+                              <span className="px-1.5 py-0.5 rounded bg-white border border-[#DCE4EB] text-[10px] font-semibold text-slate-700">
                                 Hiện tại
                               </span>
                             ) : (
@@ -848,15 +846,15 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
           aria-orientation="vertical"
           aria-label="Kéo để thay đổi độ rộng giữa Hồ sơ/Danh sách và Phiếu yêu cầu"
           title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại 50/50)"
-          className="w-1.5 shrink-0 bg-[#EEF2F6] hover:bg-[#3B49DF]/40 active:bg-[#3B49DF] cursor-col-resize transition-colors flex items-center justify-center group"
+          className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
         >
-          <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#3B49DF]" />
+          <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
         </div>
 
         {/* SUB-PANE 2: PHIẾU YÊU CẦU FORM */}
         <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white">
           {/* Sub-pane 2 Tab Header */}
-          <div className="px-3.5 pt-2 border-b border-[#E5E9F2] flex items-center justify-between gap-2 shrink-0 bg-white">
+          <div className="px-3.5 pt-2 border-b border-[#E2E8EE] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-4 overflow-x-auto">
               {(
                 [
@@ -874,7 +872,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     onClick={() => setTicketTab(tab.key)}
                     className={`pb-2 text-[12px] font-semibold border-b-2 transition-colors whitespace-nowrap ${
                       active
-                        ? 'border-[#F05A28] text-[#F05A28]'
+                        ? 'border-[#D45B27] text-[#D45B27]'
                         : 'border-transparent text-slate-600 hover:text-slate-900'
                     }`}
                   >
@@ -887,7 +885,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="mb-1.5 w-6 h-6 rounded bg-[#F05A28] hover:bg-[#DC4A1A] text-white inline-flex items-center justify-center shrink-0"
+              className="mb-1.5 w-6 h-6 rounded bg-[#D45B27] hover:bg-[#B84A1E] text-white inline-flex items-center justify-center shrink-0"
               title="Thu gọn phiếu yêu cầu"
               aria-label="Thu gọn phiếu yêu cầu"
             >
@@ -907,7 +905,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     <select
                       value={ticketStatus}
                       onChange={(e) => setTicketStatus(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     >
                       <option value="New">New</option>
                       <option value="Đang xử lý">Đang xử lý</option>
@@ -926,7 +924,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                           e.target.value as 'Bình thường' | 'Cao' | 'Khẩn cấp'
                         )
                       }
-                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     >
                       <option value="Bình thường">Bình thường</option>
                       <option value="Cao">Cao</option>
@@ -942,7 +940,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   <select
                     value={workcode}
                     onChange={(e) => setWorkcode(e.target.value)}
-                    className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                    className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                   >
                     {TICKET_WORKCODES.map((wc) => (
                       <option key={wc} value={wc}>
@@ -960,7 +958,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     <select
                       value={unit}
                       onChange={(e) => setUnit(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     >
                       <option value="Inbound - VCB_Hà Nội">Inbound - VCB_Hà Nội</option>
                       <option value="Inbound - CN TP.HCM">Inbound - CN TP.HCM</option>
@@ -978,7 +976,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     <select
                       value={assignee}
                       onChange={(e) => setAssignee(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     >
                       <option value="ba.tuann">ba.tuann</option>
                       <option value="linhln">linhln</option>
@@ -997,7 +995,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       type="text"
                       value={dueDate}
                       onChange={(e) => setDueDate(e.target.value)}
-                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white font-mono text-[11.5px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                      className="w-full h-8 px-2.5 rounded border border-[#DCE3EE] bg-white font-mono text-[11.5px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                     />
                   </div>
                   <div>
@@ -1022,7 +1020,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     value={requestText}
                     onChange={(e) => setRequestText(e.target.value)}
                     placeholder="Nhập tóm tắt yêu cầu của khách hàng từ phiên chat..."
-                    className="w-full p-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                    className="w-full p-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                   />
                 </div>
 
@@ -1035,7 +1033,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     value={resolutionText}
                     onChange={(e) => setResolutionText(e.target.value)}
                     placeholder="Nhập hướng dẫn hoặc kết quả xử lý..."
-                    className="w-full p-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#3B49DF]"
+                    className="w-full p-2.5 rounded border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                   />
                 </div>
 
@@ -1049,7 +1047,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       }
                       onNotify?.(`Đã đính kèm tệp ${file} vào phiếu yêu cầu.`);
                     }}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#1E293B] hover:text-[#F05A28]"
+                    className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#152836] hover:text-[#D45B27]"
                   >
                     <span>Chọn tệp đính kèm</span>
                     <Paperclip size={13} />
@@ -1060,7 +1058,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       {attachments.map((file) => (
                         <span
                           key={file}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#F4F5FC] border border-[#D7E0FA] text-[11px] text-[#3B49DF]"
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#EDF3F6] border border-[#CBD8E3] text-[11px] text-[#173240]"
                         >
                           <span>{file}</span>
                           <button
@@ -1080,7 +1078,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
               </div>
 
               {/* Ticket Form Bottom Action Bar */}
-              <div className="px-3.5 py-2.5 border-t border-[#E5E9F2] bg-[#FAFBFD] flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="px-3.5 py-2.5 border-t border-[#E2E8EE] bg-[#F7F9FB] flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -1089,7 +1087,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                         `Đã đặt lịch gọi lại cho ${customer.name} (${phone}) từ phiếu ${selectedRowCode}.`
                       )
                     }
-                    className="h-7 px-2.5 rounded-md border border-[#DCE3EE] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <CalendarClock size={12.5} className="text-slate-500" />
                     <span>Đặt lịch gọi lại</span>
@@ -1101,7 +1099,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                         `Đã mở soạn Email gửi ${email} đính kèm phiếu ${selectedRowCode}.`
                       )
                     }
-                    className="h-7 px-2.5 rounded-md border border-[#DCE3EE] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <Mail size={12.5} className="text-slate-500" />
                     <span>Gửi Email</span>
@@ -1112,7 +1110,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => handleTriggerSave('save')}
-                    className="h-7 px-2.5 rounded-md bg-[#F05A28] hover:bg-[#DC4A1A] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-md bg-[#D45B27] hover:bg-[#B84A1E] text-white text-[11.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
                   >
                     <Save size={12} />
                     <span>Lưu</span>
@@ -1120,14 +1118,14 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => handleTriggerSave('save-close')}
-                    className="h-7 px-2.5 rounded-md bg-[#F05A28] hover:bg-[#DC4A1A] text-white text-[11.5px] font-semibold whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-md bg-[#D45B27] hover:bg-[#B84A1E] text-white text-[11.5px] font-semibold whitespace-nowrap"
                   >
                     Lưu & Đóng
                   </button>
                   <button
                     type="button"
                     onClick={() => handleTriggerSave('save-transfer')}
-                    className="h-7 px-2.5 rounded-md bg-[#EA580C] hover:bg-[#C2410C] text-white text-[11.5px] font-semibold whitespace-nowrap"
+                    className="h-7 px-2.5 rounded-md bg-[#173240] hover:bg-[#234556] text-white text-[11.5px] font-semibold whitespace-nowrap"
                   >
                     Lưu & chuyển CN
                   </button>

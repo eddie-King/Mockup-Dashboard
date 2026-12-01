@@ -11,7 +11,8 @@ export type MenuIconKey =
   | 'type'
   | 'target'
   | 'user-check'
-  | 'phone';
+  | 'phone'
+  | 'ticket';
 
 export type DashboardTabId =
   | 'overview'
@@ -95,6 +96,13 @@ export const SIDEBAR_MENU: MenuSection[] = [
               'Quản lý bình luận Fanpage: thông báo mới, lọc bình luận tiêu cực/SLA, phản hồi hàng loạt, ẩn spam và đồng bộ hồ sơ khách hàng.',
           },
         ],
+      },
+      {
+        id: 'inbound-ticket-workspace',
+        label: 'Quản lý Ticket',
+        icon: 'ticket',
+        description:
+          'Không gian quản lý Ticket tập trung: thông tin chung, tra cứu toàn bộ phiếu yêu cầu, hồ sơ khách hàng và xử lý nghiệp vụ.',
       },
       {
         id: 'inbound-requests',

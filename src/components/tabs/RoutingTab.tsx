@@ -37,11 +37,11 @@ export const RoutingTab: React.FC<RoutingTabProps> = ({
           </div>
           <div className="flex items-center gap-4 text-[12.5px] text-slate-600 tabular-nums">
             <span className="inline-flex items-center gap-1.5">
-              <GitFork size={14} className="text-[#3B49DF]" />
+              <GitFork size={14} className="text-[#173240]" />
               Tràn tuyến đang bật: <strong>{activeOverflowCount}/{rules.length}</strong>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <ShieldAlert size={14} className="text-[#F05A28]" />
+              <ShieldAlert size={14} className="text-[#D45B27]" />
               Ưu tiên VIP: <strong>{activeVipCount}/{rules.length}</strong>
             </span>
           </div>

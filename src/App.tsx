@@ -43,6 +43,7 @@ import { QualityAssuranceDashboard } from './components/QualityAssuranceDashboar
 import { WorkforceManagementDashboard } from './components/WorkforceManagementDashboard';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
 import { FanpageWorkspace } from './components/FanpageWorkspace';
+import { TicketWorkspace } from './components/TicketWorkspace';
 import { SecondaryModuleView } from './components/SecondaryModuleView';
 
 function findMenuItemWithPath(
@@ -470,7 +471,7 @@ export default function App() {
   }, [activeMenuId, activeMenuInfo]);
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex bg-[#F4F6FA] text-slate-900">
+    <div className="h-screen w-screen overflow-hidden flex bg-[#EFF3F6] text-[#152836]">
       {/* Left Navigation Sidebar */}
       <Sidebar
         activeMenuId={activeMenuId}
@@ -519,6 +520,10 @@ export default function App() {
               onNotify={showToast}
               onOpenReport={() => handleGoToOmni('fanpage')}
             />
+          </main>
+        ) : activeMenuId === 'inbound-ticket-workspace' ? (
+          <main className="flex-1 min-h-0 overflow-hidden p-3 flex flex-col">
+            <TicketWorkspace onNotify={showToast} />
           </main>
         ) : (
         <main className="flex-1 overflow-y-auto px-5 py-4 flex flex-col justify-between gap-6">
@@ -664,7 +669,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#0F172A] text-white px-4 py-2.5 rounded-lg shadow-lg text-[13px] font-medium inline-flex items-center gap-2 max-w-[90vw]"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-[#16313E] text-white px-4 py-2.5 rounded-lg shadow-lg text-[13px] font-medium inline-flex items-center gap-2 max-w-[90vw]"
         >
           <CheckCircle2 size={15} className="text-emerald-400 shrink-0" />
           <span className="truncate">{toast}</span>

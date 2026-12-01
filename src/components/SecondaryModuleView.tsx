@@ -88,10 +88,10 @@ export const SecondaryModuleView: React.FC<SecondaryModuleViewProps> = ({
       {/* Header */}
       <div className="px-6 py-5 border-b border-[#E5E9F2] flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="text-[11.5px] font-semibold text-[#3B49DF]">
+          <div className="text-[11.5px] font-semibold text-[#173240]">
             {sectionTitle} · Phân hệ demo UniSpace-CX
           </div>
-          <h1 className="text-[20px] font-extrabold text-slate-900 mt-0.5">
+          <h1 className="text-[20px] font-extrabold text-[#152836] mt-0.5">
             {menuItem.label}
           </h1>
           {menuItem.description && (
@@ -104,7 +104,7 @@ export const SecondaryModuleView: React.FC<SecondaryModuleViewProps> = ({
         <button
           type="button"
           onClick={onReturnToOmni}
-          className="h-[36px] px-4 rounded-lg bg-[#F05A28] hover:bg-[#D94A1A] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          className="h-[36px] px-4 rounded-lg bg-[#D45B27] hover:bg-[#BE4D1C] text-white text-[13px] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
         >
           <LineChart size={15} />
           <span>Mở Omni Dashboard</span>
@@ -136,7 +136,7 @@ export const SecondaryModuleView: React.FC<SecondaryModuleViewProps> = ({
             <button
               type="button"
               onClick={onReturnToOmni}
-              className="text-[12.5px] font-semibold text-[#3B49DF] hover:underline inline-flex items-center gap-1"
+              className="text-[12.5px] font-semibold text-[#D45B27] hover:underline inline-flex items-center gap-1"
             >
               <ArrowLeft size={14} />
               Quay lại Centralized Dashboard

@@ -30,7 +30,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('agents')}
-            className="text-[12.5px] font-semibold text-[#3B49DF] hover:text-[#2A37B8] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            className="text-[12.5px] font-semibold text-[#D45B27] hover:text-[#BE4D1C] inline-flex items-center gap-1 transition-colors whitespace-nowrap"
           >
             Xem danh sách Agent
             <ArrowUpRight size={14} />

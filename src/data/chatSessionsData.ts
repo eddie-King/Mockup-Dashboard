@@ -18,8 +18,7 @@ export type ChatMessageSender =
   | 'routing'
   | 'bot'
   | 'customer'
-  | 'agent'
-  | 'session-divider';
+  | 'agent';
 
 export interface ChatTimelineMessage {
   id: string;
@@ -31,11 +30,6 @@ export interface ChatTimelineMessage {
   time: string;
   text: string;
   attachment?: string;
-  /** Metadata for session-divider (STT 42) */
-  previousSessionCode?: string;
-  completedByAgent?: string;
-  completedOutcome?: string;
-  dividerSenderId?: string;
 }
 
 export interface LinkedCustomerProfile {
@@ -61,6 +55,7 @@ export interface OutboundCallRecord {
 
 export interface TicketContactItem {
   code: string;
+  interactionCode?: string;
   subject: string;
   channel: string;
   createdAt: string;
@@ -85,15 +80,18 @@ export interface ManualInteractionItem {
 export interface ContactHistoryItem {
   id: string;
   code: string;
-  channelGroup: 'chat' | 'call' | 'email';
+  channelGroup: 'chat' | 'call' | 'social' | 'email';
+  channelBrand?: 'zalo' | 'facebook' | 'webchat' | 'digibank' | 'call' | 'email';
   channelLabel: string;
   direction: 'inbound' | 'outbound';
   workcode: string;
   summary: string;
   contactedAt: string;
   durationText?: string;
+  subActionText?: string;
   agentName: string;
   outcome: string;
+  linkedTicketCodes?: string[];
 }
 
 export interface ChatSessionRecord {
@@ -255,6 +253,7 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
   'cust-kl-1': [
     {
       code: 'TK-2611081',
+      interactionCode: 'IN-2611080',
       subject: 'Tra soát giao dịch chuyển khoản liên ngân hàng 5.000.000đ',
       channel: 'Zalo OA',
       createdAt: '09/11/2026 16:20',
@@ -282,7 +281,18 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
       ],
     },
     {
+      code: 'TK-2611085',
+      interactionCode: 'IN-2611080',
+      subject: 'Đối soát phí chuyển khoản nhanh Napas 24/7 phát sinh giao dịch lỗi',
+      channel: 'Zalo OA',
+      createdAt: '09/11/2026 16:28',
+      status: 'Chờ xác minh',
+      priority: 'Trung bình',
+      outboundCalls: [],
+    },
+    {
       code: 'TK-2610944',
+      interactionCode: 'CL-2610951',
       subject: 'Yêu cầu gia hạn thẻ Visa Signature VIP Gold',
       channel: 'Digibank',
       createdAt: '02/11/2026 10:12',
@@ -304,6 +314,7 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
   'cust-kl-2': [
     {
       code: 'TK-2611022',
+      interactionCode: 'IN-2611020',
       subject: 'Hỗ trợ kích hoạt chữ ký số doanh nghiệp Digibiz',
       channel: 'Digiweb',
       createdAt: '05/11/2026 08:40',
@@ -325,6 +336,7 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
   'cust-mt-1': [
     {
       code: 'TK-2611104',
+      interactionCode: 'IN-2611101',
       subject: 'Cảnh báo giao dịch lạ qua cổng thanh toán quốc tế',
       channel: 'Digibank',
       createdAt: '10/11/2026 14:10',
@@ -342,10 +354,21 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
         },
       ],
     },
+    {
+      code: 'TK-2611106',
+      interactionCode: 'IN-2611101',
+      subject: 'Yêu cầu khóa tạm thời thẻ tín dụng quốc tế & cấp lại thẻ mới',
+      channel: 'Digibank',
+      createdAt: '10/11/2026 14:15',
+      status: 'Đang xử lý',
+      priority: 'Cao',
+      outboundCalls: [],
+    },
   ],
   'cust-cl-1': [
     {
       code: 'TK-2610889',
+      interactionCode: 'IN-2610885',
       subject: 'Mở khóa truy cập Digibank do nhập sai mật khẩu',
       channel: 'Facebook',
       createdAt: '08/11/2026 15:02',
@@ -380,12 +403,13 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
       id: 'ch-kl-1',
       code: 'OB-99458',
       channelGroup: 'call',
-      channelLabel: 'Cuộc gọi đi',
+      channelBrand: 'call',
+      channelLabel: 'Tổng đài',
       direction: 'outbound',
-      workcode: 'Tra soát chuyển khoản nhanh 24/7',
+      workcode: 'Xác nhận kết quả tra soát FT250909-8827',
       summary: 'Đã xác nhận mã giao dịch FT250909-8827 và thông báo dự kiến hoàn tiền trong 24h.',
-      contactedAt: '10/11/2026 11:05',
-      durationText: '03:42',
+      contactedAt: '10/11/2026 13:40',
+      durationText: '3:42',
       agentName: 'Trần Minh Đức',
       outcome: 'Kết nối thành công',
     },
@@ -393,38 +417,71 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
       id: 'ch-kl-2',
       code: 'IN-2611080',
       channelGroup: 'chat',
+      channelBrand: 'zalo',
       channelLabel: 'Zalo OA',
       direction: 'inbound',
       workcode: 'Tra soát chuyển khoản nhanh 24/7',
       summary: 'Khách hàng gửi ảnh biên lai chuyển khoản 5.000.000đ sang ngân hàng khác chưa nhận được.',
       contactedAt: '09/11/2026 16:15',
-      durationText: '06:20',
+      durationText: '6 phút',
       agentName: 'Nguyễn Thu Phương',
       outcome: 'Đã tiếp nhận',
+      linkedTicketCodes: ['TK-2611081', 'TK-2611085'],
+    },
+    {
+      id: 'ch-kl-social',
+      code: 'SC-2611052',
+      channelGroup: 'social',
+      channelBrand: 'facebook',
+      channelLabel: 'Facebook',
+      direction: 'inbound',
+      workcode: 'Bình luận báo app lỗi khi thanh toán QR',
+      summary: 'Khách bình luận dưới bài đăng thông báo bảo trì và được chuyển sang nhắn riêng.',
+      contactedAt: '05/11/2026 09:12',
+      subActionText: 'chuyển nhắn riêng',
+      agentName: 'Nguyễn Thu Phương',
+      outcome: 'Hoàn thành',
     },
     {
       id: 'ch-kl-3',
       code: 'CL-2610951',
       channelGroup: 'call',
-      channelLabel: 'Tổng đài 1900',
+      channelBrand: 'call',
+      channelLabel: 'Tổng đài',
       direction: 'inbound',
-      workcode: 'Gia hạn thẻ Visa Signature',
+      workcode: 'Gia hạn thẻ Visa Signature VIP Gold',
       summary: 'Khách gọi xác nhận biểu phí thường niên và địa chỉ nhận thẻ mới về CN Hà Nội.',
-      contactedAt: '03/11/2026 14:30',
-      durationText: '04:15',
-      agentName: 'Lê Thị Ngọc Linh',
+      contactedAt: '03/11/2026 16:20',
+      durationText: '4:12',
+      agentName: 'Lê Quốc Bảo',
+      outcome: 'Hoàn thành',
+      linkedTicketCodes: ['TK-2610944'],
+    },
+    {
+      id: 'ch-kl-webchat',
+      code: 'IN-2610910',
+      channelGroup: 'chat',
+      channelBrand: 'webchat',
+      channelLabel: 'Web chat',
+      direction: 'inbound',
+      workcode: 'Chatbot xử lý — tra cứu số dư & hạn mức',
+      summary: 'Phiên tự phục vụ qua Chatbot UCX kiểm tra hạn mức thẻ tín dụng.',
+      contactedAt: '28/10/2026 16:03',
+      durationText: '2 phút',
+      agentName: 'Chatbot UCX',
       outcome: 'Hoàn thành',
     },
     {
       id: 'ch-kl-4',
       code: 'EM-2610812',
       channelGroup: 'email',
-      channelLabel: 'Email CSKH',
+      channelBrand: 'email',
+      channelLabel: 'Email',
       direction: 'outbound',
-      workcode: 'Thông báo phát hành thẻ',
+      workcode: 'Xác nhận cập nhật email nhận sao kê',
       summary: 'Gửi email xác nhận lịch giao thẻ Visa Signature VIP Gold qua chuyển phát nhanh.',
-      contactedAt: '02/11/2026 10:45',
-      agentName: 'Hệ thống CSKH',
+      contactedAt: '20/10/2026 10:45',
+      agentName: 'Trần Minh Đức',
       outcome: 'Đã gửi',
     },
   ],
@@ -433,12 +490,13 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
       id: 'ch-kl2-1',
       code: 'OB-98901',
       channelGroup: 'call',
-      channelLabel: 'Cuộc gọi đi',
+      channelBrand: 'call',
+      channelLabel: 'Tổng đài',
       direction: 'outbound',
       workcode: 'Hỗ trợ Digibiz / Chữ ký số',
       summary: 'Hướng dẫn kế toán công ty cài đặt USB Token và ký duyệt lệnh chuyển tiền lô thành công.',
       contactedAt: '05/11/2026 09:20',
-      durationText: '05:11',
+      durationText: '5:11',
       agentName: 'Vũ Trung Kiên',
       outcome: 'Kết nối thành công',
     },
@@ -446,19 +504,22 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
       id: 'ch-kl2-2',
       code: 'IN-2611020',
       channelGroup: 'chat',
+      channelBrand: 'webchat',
       channelLabel: 'Digiweb',
       direction: 'inbound',
       workcode: 'Hỗ trợ Digibiz / Chữ ký số',
       summary: 'Kế toán liên hệ hỏi lỗi không nhận chứng thư số trên trình duyệt khi duyệt bảng lương.',
       contactedAt: '05/11/2026 08:35',
-      durationText: '07:10',
+      durationText: '7 phút',
       agentName: 'Vũ Trung Kiên',
       outcome: 'Hoàn thành',
+      linkedTicketCodes: ['TK-2611022'],
     },
     {
       id: 'ch-kl2-3',
       code: 'EM-2610740',
       channelGroup: 'email',
+      channelBrand: 'email',
       channelLabel: 'Email DN',
       direction: 'inbound',
       workcode: 'Tra cứu sao kê tài khoản doanh nghiệp',
@@ -473,12 +534,13 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
       id: 'ch-mt-1',
       code: 'OB-99601',
       channelGroup: 'call',
-      channelLabel: 'Cuộc gọi đi',
+      channelBrand: 'call',
+      channelLabel: 'Tổng đài',
       direction: 'outbound',
       workcode: 'Khóa thẻ khẩn cấp / Nghi ngờ gian lận',
       summary: 'Gọi xác minh giao dịch thẻ quốc tế khẩn cấp, thuê bao báo bận.',
       contactedAt: '10/11/2026 14:25',
-      durationText: '00:00',
+      durationText: '0:42',
       agentName: 'ba.tuann',
       outcome: 'Máy bận',
     },
@@ -486,40 +548,59 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
       id: 'ch-mt-2',
       code: 'IN-2611101',
       channelGroup: 'chat',
+      channelBrand: 'digibank',
       channelLabel: 'Digibank',
       direction: 'inbound',
       workcode: 'Cảnh báo giao dịch lạ',
       summary: 'Khách báo nhận SMS trừ tiền qua cổng thanh toán nước ngoài không phải do mình thực hiện.',
       contactedAt: '10/11/2026 14:06',
-      durationText: '03:50',
+      durationText: '3 phút',
       agentName: 'ba.tuann',
       outcome: 'Đang xử lý',
+      linkedTicketCodes: ['TK-2611104', 'TK-2611106'],
+    },
+    {
+      id: 'ch-mt-social',
+      code: 'SC-2610912',
+      channelGroup: 'social',
+      channelBrand: 'facebook',
+      channelLabel: 'Facebook',
+      direction: 'inbound',
+      workcode: 'Hỏi ưu đãi hoàn tiền chi tiêu nước ngoài',
+      summary: 'Bình luận trên bài viết ưu đãi thẻ Visa Signature, đã phản hồi công khai.',
+      contactedAt: '04/11/2026 10:15',
+      subActionText: 'đã phản hồi',
+      agentName: 'Nguyễn Thu Phương',
+      outcome: 'Hoàn thành',
     },
   ],
   'cust-cl-1': [
     {
       id: 'ch-cl-1',
-      code: 'IN-2610885',
-      channelGroup: 'chat',
+      code: 'SC-2610885',
+      channelGroup: 'social',
+      channelBrand: 'facebook',
       channelLabel: 'Facebook',
       direction: 'inbound',
       workcode: 'Mở khóa truy cập Digibank',
       summary: 'Hướng dẫn khách hàng cấp lại mật khẩu Digibank bằng eKYC và xác thực Smart OTP.',
       contactedAt: '08/11/2026 15:00',
-      durationText: '05:04',
+      subActionText: 'chuyển nhắn riêng',
       agentName: 'Nguyễn Thu Phương',
       outcome: 'Hoàn thành',
+      linkedTicketCodes: ['TK-2610889'],
     },
     {
       id: 'ch-cl-2',
       code: 'CL-2610620',
       channelGroup: 'call',
-      channelLabel: 'Tổng đài 1900',
+      channelBrand: 'call',
+      channelLabel: 'Tổng đài',
       direction: 'inbound',
       workcode: 'Tư vấn gói tài khoản số đẹp',
       summary: 'Khách hỏi điều kiện miễn phí duy trì gói tài khoản VCB Plus.',
       contactedAt: '29/10/2026 10:18',
-      durationText: '02:47',
+      durationText: '2:47',
       agentName: 'Trần Minh Đức',
       outcome: 'Hoàn thành',
     },
@@ -805,16 +886,6 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         roleTag: 'AGENT',
         time: '10:16',
         text: 'Dạ hạn mức chuyển khoản của chị hiện là 3 tỷ/ngày trên Digibank ạ. Chị cần điều chỉnh thêm không ạ?',
-      },
-      {
-        id: 'm-act2-div1',
-        sender: 'session-divider',
-        time: '10:18',
-        text: 'Kết thúc phiên trước',
-        previousSessionCode: 'IN-2611098',
-        completedByAgent: 'Nguyễn Thu Phương',
-        completedOutcome: 'Đã xử lý qua Chat',
-        dividerSenderId: 'zalo_uid_9948271',
       },
       // Current session with full Bot ↔ Customer transcript (STT 31)
       {
@@ -1114,16 +1185,6 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         time: '13:57',
         text: 'Cảm ơn bạn đã hỗ trợ rất nhanh nhé!',
       },
-      {
-        id: 'm-cmp1-6',
-        sender: 'session-divider',
-        time: '13:58',
-        text: 'Phiên đã hoàn thành',
-        previousSessionCode: 'IN-2611141',
-        completedByAgent: 'ba.tuann',
-        completedOutcome: 'Đã xử lý qua Chat',
-        dividerSenderId: 'zalo_uid_1120938',
-      },
     ],
   },
   {
@@ -1175,16 +1236,6 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         roleTag: 'KHÁCH HÀNG',
         time: '11:11',
         text: 'Gọi lại tư vấn giúp chị gói mở thẻ tín dụng hoàn tiền nhé, SĐT 0977520114.',
-      },
-      {
-        id: 'm-cmp2-3',
-        sender: 'session-divider',
-        time: '11:24',
-        text: 'Phiên đã hoàn thành',
-        previousSessionCode: 'IN-2611120',
-        completedByAgent: 'Nguyễn Thu Phương',
-        completedOutcome: 'Đã gọi – khách không nghe máy',
-        dividerSenderId: 'digiweb_sid_50912',
       },
     ],
   },

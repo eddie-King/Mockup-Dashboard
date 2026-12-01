@@ -107,7 +107,7 @@ export const OriginalPostModal: React.FC<OriginalPostModalProps> = ({
                 onSelectCommentInWorkspace(c.id);
                 onClose();
               }}
-              className="text-[11.5px] font-semibold text-[#3B49DF] hover:underline whitespace-nowrap shrink-0"
+              className="text-[11.5px] font-semibold text-[#D45B27] hover:underline whitespace-nowrap shrink-0"
             >
               Xử lý bình luận này
             </button>
@@ -180,7 +180,7 @@ export const OriginalPostModal: React.FC<OriginalPostModalProps> = ({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 bg-[#F4F6FA] space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 bg-[#EFF3F6] space-y-4">
           {/* Original Facebook Post Card */}
           <article className="rounded-xl border border-[#E5E9F2] bg-white p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -598,7 +598,7 @@ export const ReplyRecallModal: React.FC<ReplyRecallModalProps> = ({
                   onEditReply(target.comment.id, target.reply.id, editText.trim());
                   onClose();
                 }}
-                className="h-9 px-4 rounded-lg bg-[#3B49DF] hover:bg-[#2E3AC4] disabled:opacity-50 text-white font-semibold text-[12.5px] inline-flex items-center gap-1.5"
+                className="h-9 px-4 rounded-lg bg-[#173240] hover:bg-[#1E4052] disabled:opacity-50 text-white font-semibold text-[12.5px] inline-flex items-center gap-1.5"
               >
                 <Pencil size={13.5} />
                 Cập nhật nội dung
@@ -896,7 +896,7 @@ export const TemplateLibraryModal: React.FC<TemplateLibraryModalProps> = ({
                           onInsertTemplate(tpl.content);
                           onClose();
                         }}
-                        className="h-7 px-2.5 rounded-md bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#3B49DF] text-[11.5px] font-semibold"
+                        className="h-7 px-2.5 rounded-md bg-[#FFF5F0] hover:bg-[#FDECE4] text-[#D45B27] text-[11.5px] font-semibold"
                       >
                         Chèn vào phản hồi
                       </button>

@@ -14,6 +14,7 @@ import {
   MessagesSquare,
   Phone,
   Target,
+  Ticket,
   Type,
   UserCheck,
   Users,
@@ -35,7 +36,7 @@ interface SidebarProps {
 
 function renderMenuIcon(icon: MenuIconKey, isActive: boolean, isChild = false) {
   const size = isChild ? 16 : 18;
-  const colorClass = isActive ? 'text-[#3B49DF]' : 'text-[#64748B]';
+  const colorClass = isActive ? 'text-[#173240]' : 'text-[#64748B]';
   const strokeWidth = 1.75;
 
   switch (icon) {
@@ -65,6 +66,8 @@ function renderMenuIcon(icon: MenuIconKey, isActive: boolean, isChild = false) {
       return <UserCheck size={size} strokeWidth={strokeWidth} className={colorClass} />;
     case 'phone':
       return <Phone size={size} strokeWidth={strokeWidth} className={colorClass} />;
+    case 'ticket':
+      return <Ticket size={size} strokeWidth={strokeWidth} className={colorClass} />;
     default:
       return <FileText size={size} strokeWidth={strokeWidth} className={colorClass} />;
   }
@@ -144,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`flex flex-col bg-white border-r border-[#E6EAF2] shrink-0 select-none transition-[width] duration-200 ease-out h-screen ${
+      className={`flex flex-col bg-white border-r border-[#DFE6EC] shrink-0 select-none transition-[width] duration-200 ease-out h-screen ${
         collapsed ? 'w-[68px]' : 'w-[258px]'
       }`}
     >
@@ -173,30 +176,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
             >
               <path
                 d="M10.5 23.5H28.5C32.366 23.5 35.5 20.366 35.5 16.5C35.5 12.91 32.796 9.95 29.31 9.546C28.278 5.27 24.432 2.1 19.85 2.1C14.79 2.1 10.63 5.96 10.15 10.9C6.42 11.12 3.5 14.21 3.5 17.95C3.5 21.01 6.63 23.5 10.5 23.5Z"
-                stroke="#F58220"
+                stroke="#DF5D27"
                 strokeWidth="2.4"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                fill="#FFF8F1"
+                fill="#FFF7F2"
               />
-              <rect x="11.5" y="15.5" width="3" height="5" rx="0.8" fill="#1D8FE1" />
-              <rect x="16.5" y="12.5" width="3" height="8" rx="0.8" fill="#1D8FE1" />
-              <rect x="21.5" y="9.5" width="3" height="11" rx="0.8" fill="#1D8FE1" />
+              <rect x="11.5" y="15.5" width="3" height="5" rx="0.8" fill="#173240" />
+              <rect x="16.5" y="12.5" width="3" height="8" rx="0.8" fill="#173240" />
+              <rect x="21.5" y="9.5" width="3" height="11" rx="0.8" fill="#173240" />
               <path
                 d="M10.5 14.5C15 13.5 21 10.2 26.5 6.8"
-                stroke="#1D8FE1"
+                stroke="#DF5D27"
                 strokeWidth="2.1"
                 strokeLinecap="round"
               />
               <path
                 d="M23.2 6.2L27.1 6.5L26 10.2"
-                stroke="#1D8FE1"
+                stroke="#DF5D27"
                 strokeWidth="2.1"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
-            <span className="text-[15px] font-bold tracking-tight text-[#F58220] whitespace-nowrap">
+            <span className="text-[15px] font-bold tracking-tight text-[#173240] whitespace-nowrap">
               UniSpace-CX
             </span>
           </button>
@@ -221,9 +224,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => setFilterOnlyDashboard((prev) => !prev)}
-            className={`p-1.5 rounded-md transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+            className={`p-1.5 rounded-md transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27] ${
               filterOnlyDashboard
-                ? 'bg-[#EEF2FF] text-[#3B49DF]'
+                ? 'bg-[#EDF3F6] text-[#173240]'
                 : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
             }`}
             title={
@@ -241,7 +244,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm kiếm menu"
-              className="w-full h-[34px] px-3 pr-7 text-[13px] bg-[#F5F7FA] border border-[#D8DFE9] rounded-[6px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#3B49DF] transition-colors"
+              className="w-full h-[34px] px-3 pr-7 text-[13px] bg-[#F5F7F9] border border-[#DCE4EB] rounded-[6px] text-slate-700 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#173240] transition-colors"
             />
             {searchQuery && (
               <button
@@ -271,7 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 setSearchQuery('');
                 setFilterOnlyDashboard(false);
               }}
-              className="mt-2 text-xs font-medium text-[#3B49DF] hover:underline"
+              className="mt-2 text-xs font-medium text-[#D45B27] hover:underline"
             >
               Đặt lại bộ lọc
             </button>
@@ -309,10 +312,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }
                         }}
                         title={collapsed ? item.label : undefined}
-                        className={`w-full flex items-center justify-between px-4 py-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B49DF] ${
+                        className={`w-full flex items-center justify-between px-4 py-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#173240] ${
                           isBranchActive || isItemDirectActive
-                            ? 'bg-[#F4F5FC] text-[#3B49DF] font-medium'
-                            : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-slate-900 font-normal'
+                            ? 'bg-[#EDF3F6] text-[#173240] font-semibold'
+                            : 'text-[#334155] hover:bg-[#F6F8FA] hover:text-slate-900 font-normal'
                         }`}
                       >
                         <span className="flex items-center gap-3 min-w-0">
@@ -327,7 +330,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         {!collapsed && hasChildren && (
                           <span
                             className={`shrink-0 ml-2 ${
-                              isBranchActive ? 'text-[#3B49DF]' : 'text-slate-400'
+                              isBranchActive ? 'text-[#173240]' : 'text-slate-400'
                             }`}
                           >
                             {isExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
@@ -361,10 +364,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                       onSelectMenu(child);
                                     }
                                   }}
-                                  className={`w-full flex items-center justify-between pl-9 pr-4 py-2 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#3B49DF] ${
+                                  className={`w-full flex items-center justify-between pl-9 pr-4 py-2 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#173240] ${
                                     isChildActive
-                                      ? 'bg-[#F4F5FC] text-[#3B49DF] font-medium'
-                                      : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-slate-900'
+                                      ? 'bg-[#EDF3F6] text-[#173240] font-semibold'
+                                      : 'text-[#334155] hover:bg-[#F6F8FA] hover:text-slate-900'
                                   }`}
                                 >
                                   <span className="flex items-center gap-2.5 min-w-0">
@@ -397,8 +400,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                             onClick={() => onSelectMenu(grand)}
                                             className={`w-full flex items-center gap-2.5 pl-14 pr-4 py-1.5 text-[12px] transition-colors ${
                                               isGrandActive
-                                                ? 'bg-[#F4F5FC] text-[#3B49DF] font-medium'
-                                                : 'text-slate-600 hover:bg-[#F8FAFC] hover:text-slate-900'
+                                                ? 'bg-[#EDF3F6] text-[#173240] font-semibold'
+                                                : 'text-slate-600 hover:bg-[#F6F8FA] hover:text-slate-900'
                                             }`}
                                           >
                                             <span className="truncate text-left">

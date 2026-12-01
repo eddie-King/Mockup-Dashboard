@@ -1046,7 +1046,7 @@ export const FanpageWorkspace: React.FC<FanpageWorkspaceProps> = ({
                           }}
                           className={`w-full text-left px-2.5 py-1.5 rounded-lg text-[12px] flex items-center justify-between ${
                             active
-                              ? 'bg-[#F4F5FC] text-[#3B49DF] font-semibold'
+                              ? 'bg-[#FFF5F0] text-[#D45B27] font-semibold'
                               : 'text-slate-700 hover:bg-slate-50'
                           }`}
                         >
@@ -1073,7 +1073,7 @@ export const FanpageWorkspace: React.FC<FanpageWorkspaceProps> = ({
                   setSelectedCommentId(comment.id);
                   setShowCrmDrawer(true);
                 }}
-                className="font-semibold text-[#3B49DF] hover:underline"
+                className="font-semibold text-[#D45B27] hover:underline"
               >
                 {comment.interactionCode ? comment.interactionCode : 'Hồ sơ KH'}
               </button>

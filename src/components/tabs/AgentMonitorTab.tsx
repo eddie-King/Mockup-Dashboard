@@ -677,7 +677,7 @@ export const AgentMonitorTab: React.FC<AgentMonitorTabProps> = ({
                   ]
               ).map((item) => (
                 <div key={item.code} className="py-2.5 first:pt-0 last:pb-0">
-                  <div className="text-[11.5px] font-mono font-semibold text-[#3B49DF]">
+                  <div className="text-[11.5px] font-mono font-semibold text-[#173240]">
                     {item.code}
                   </div>
                   <div className="font-semibold text-slate-900 mt-0.5">
