@@ -452,38 +452,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     );
   };
 
-  // Lifecycle transition: Mới -> Đã phân công
-  const handleAssignToMe = (id: string) => {
-    const target = sessions.find((s) => s.id === id);
-    if (!target) return;
-    const nowHm = getNowHm();
-    setSessions((prev) =>
-      prev.map((s) =>
-        s.id === id
-          ? {
-              ...s,
-              lifecycleStatus: 'assigned',
-              inviteType: 'new',
-              inviteTotalSec: 30,
-              inviteRemainingSec: 25,
-              messages: [
-                ...s.messages,
-                {
-                  id: `m-asg-${Date.now()}`,
-                  sender: 'routing',
-                  time: nowHm,
-                  text: 'Hàng đợi chung phân bổ phiên cho Agent ba.tuann (Chờ tiếp nhận)',
-                },
-              ],
-            }
-          : s
-      )
-    );
-    selectSession(id);
-    onNotify?.(`Đã phân công phiên ${target.interactionCode} sang trạng thái Đã phân công.`);
-  };
-
-  // Lifecycle transition: Đã phân công -> Đã tiếp nhận
+  // Accept a queued or assigned session.
   const handleAcceptSession = (id: string) => {
     const target = sessions.find((s) => s.id === id);
     if (!target) return;
@@ -1221,28 +1190,16 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           <Clock size={10} />
                           {sla.timerText}
                         </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAssignToMe(s.id);
-                            }}
-                            className="h-6 px-2 rounded border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700"
-                          >
-                            Phân công
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAcceptSession(s.id);
-                            }}
-                            className="h-6 px-2.5 rounded bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[11px] font-semibold"
-                          >
-                            Tiếp nhận
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleAcceptSession(s.id);
+                          }}
+                          className="h-6 px-2.5 rounded bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[11px] font-semibold"
+                        >
+                          Tiếp nhận
+                        </button>
                       </div>
                     </div>
                   );
