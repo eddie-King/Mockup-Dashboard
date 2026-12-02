@@ -1186,9 +1186,10 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       <div className="mt-2 pt-2 border-t border-[#E2E8EE] flex items-center justify-between gap-2">
                         <span
                           className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono tabular-nums text-[10.5px] font-bold ${sla.badgeClass}`}
+                          title="Thời gian chờ kể từ khi khách hàng nhắn vào"
                         >
                           <Clock size={10} />
-                          {sla.timerText}
+                          {formatMmSs(s.customerWaitSec)}
                         </span>
                         <button
                           type="button"
