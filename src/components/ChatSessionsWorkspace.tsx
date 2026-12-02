@@ -1562,11 +1562,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <UserCheck size={13.5} />
                     <span>Tiếp nhận từ hàng đợi</span>
                   </button>
-                ) : (
-                  <span className="text-[11.5px] font-medium text-slate-500">
-                    {selectedSession.completionOutcome || 'Đã hoàn thành'}
-                  </span>
-                )}
+                ) : null}
               </div>
 
               {/* Message Timeline (Full Bot History with Roles) */}
@@ -1705,7 +1701,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           handleSendMessage();
                         }
                       }}
-                      placeholder="Nhập nội dung trả lời... (tự động lưu nháp theo từng phiên · gõ / để chèn mẫu)"
+                      placeholder="Nhập nội dung trả lời..."
                       className="w-full resize-none px-3.5 pt-2.5 pb-1 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
                     />
 
