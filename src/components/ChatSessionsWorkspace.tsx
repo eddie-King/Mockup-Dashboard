@@ -342,10 +342,11 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     return () => window.clearInterval(timer);
   }, []);
 
-  const selectedSession = useMemo(
-    () => sessions.find((s) => s.id === selectedId) ?? sessions[0] ?? null,
-    [sessions, selectedId]
+  const listedSessions = useMemo(
+    () => sessions.filter((session) => session.lifecycleStatus !== 'new'),
+    [sessions]
   );
+  const selectedSession = listedSessions.find((session) => session.id === selectedId) ?? listedSessions[0] ?? null;
 
   const activeCustomer = useMemo(() => {
     if (!selectedSession) return null;
@@ -379,14 +380,14 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       zalo: { sessions: 0, unread: 0 },
       facebook: { sessions: 0, unread: 0 },
     };
-    for (const s of sessions) {
+    for (const s of listedSessions) {
       init.all.sessions += 1;
       init.all.unread += s.unreadCount;
       init[s.channel].sessions += 1;
       init[s.channel].unread += s.unreadCount;
     }
     return init;
-  }, [sessions]);
+  }, [listedSessions]);
 
   const matchesFilters = useCallback(
     (s: ChatSessionRecord) => {
@@ -406,18 +407,14 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   // Filtered & priority-sorted list (urgent first, then overdue SLA first)
   const visibleSessions = useMemo(() => {
-    return sessions.filter(matchesFilters).sort((a, b) => {
+    return listedSessions.filter(matchesFilters).sort((a, b) => {
       if (a.priority !== b.priority) return a.priority === 'urgent' ? -1 : 1;
       const aRem = a.slaLimitSec - a.customerWaitSec;
       const bRem = b.slaLimitSec - b.customerWaitSec;
       return aRem - bRem;
     });
-  }, [sessions, matchesFilters]);
+  }, [listedSessions, matchesFilters]);
 
-  const visibleNew = useMemo(
-    () => visibleSessions.filter((s) => s.lifecycleStatus === 'new'),
-    [visibleSessions]
-  );
   const visibleAssigned = useMemo(
     () => visibleSessions.filter((s) => s.lifecycleStatus === 'assigned'),
     [visibleSessions]
@@ -455,7 +452,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     );
   };
 
-  // Accept a queued or assigned session.
+  // Accept an assigned session.
   const handleAcceptSession = (id: string) => {
     const target = sessions.find((s) => s.id === id);
     if (!target) return;
@@ -1163,71 +1160,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
           {/* Scrollable Conversation Groups */}
           <div className={conversationListCollapsed ? 'hidden' : 'flex-1 overflow-y-auto sidebar-scroll'}>
-            {/* 1. MỚI (General Queue) */}
-            {visibleNew.length > 0 && (
-              <div className="px-3 pt-2.5 pb-2 space-y-2 border-b border-[#EEF2F6]">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-bold tracking-wide text-slate-500 uppercase">
-                    MỚI · HÀNG ĐỢI CHUNG ({visibleNew.length})
-                  </span>
-                </div>
-                {visibleNew.map((s) => {
-                  const cust = s.linkedCustomers[0];
-                  return (
-                    <div
-                      key={s.id}
-                      onClick={() => handleSelectSession(s.id)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleSelectSession(s.id);
-                        }
-                      }}
-                      className={`rounded-xl border p-2.5 cursor-pointer transition-colors ${
-                        selectedSession?.id === s.id
-                          ? 'border-[#1A2D3B] bg-[#EDF3F7]'
-                          : 'border-[#E2E8EE] bg-[#F9FBFC] hover:border-[#94A3B8]'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <ChannelIcon channel={s.channel} size="sm" />
-                          <span className="text-[12.5px] font-bold text-[#152836] truncate">
-                            {cust?.name}
-                          </span>
-                        </div>
-                      </div>
-                      <p className="mt-1 text-[12px] text-slate-600 line-clamp-1">
-                        {s.lastMessagePreview}
-                      </p>
-                      <div className="mt-2 pt-2 border-t border-[#E2E8EE] flex items-center justify-between gap-2">
-                        <span
-                          className="inline-flex items-center gap-1 font-mono text-[10.5px] font-bold tabular-nums text-slate-600"
-                          title="Thời gian chờ kể từ khi khách hàng nhắn vào"
-                        >
-                          <Clock size={10} />
-                          {formatMmSs(s.customerWaitSec)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleAcceptSession(s.id);
-                          }}
-                          className="h-6 px-2.5 rounded bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[11px] font-semibold"
-                        >
-                          Tiếp nhận
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* 2. ĐÃ PHÂN CÔNG (Mời nhận) */}
+            {/* ĐÃ PHÂN CÔNG (Mời nhận) */}
             {visibleAssigned.length > 0 && (
               <div className="px-3 pt-2.5 pb-2 space-y-2 border-b border-[#E8EEF3]">
                 <div className="flex items-center justify-between">
@@ -1346,7 +1279,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               </div>
             )}
 
-            {/* 3. ĐÃ TIẾP NHẬN (Active handling) */}
+            {/* ĐÃ TIẾP NHẬN (Active handling) */}
             <div className="pt-2 pb-2">
               <div className="px-3 pb-1.5 flex items-center justify-between">
                 <span className="text-[10.5px] font-bold tracking-wide text-slate-500 uppercase">
@@ -1364,7 +1297,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               )}
             </div>
 
-            {/* 4. HOÀN THÀNH */}
+            {/* HOÀN THÀNH */}
             {visibleCompleted.length > 0 && (
               <div className="border-t border-[#E8EEF3] pt-2 pb-2">
                 <div className="px-3 pb-1.5 text-[10.5px] font-bold tracking-wide text-slate-500 uppercase">
@@ -1492,25 +1425,14 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   </div>
                 </div>
 
-                {/* Live Color-Coded SLA Countdown + Duration (STT 38) */}
-                <div className="flex items-center gap-4 shrink-0">
-                  <div className="text-right">
-                    <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase whitespace-nowrap">
-                      THỜI GIAN PHẢN HỒI · {activeSla.label.replace(/ SLA$/, '')}
-                    </div>
-                    <div
-                      className={`text-[16px] font-bold font-mono tabular-nums leading-tight ${activeSla.headerTextClass}`}
-                    >
-                      {activeSla.timerText}
-                    </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase whitespace-nowrap">
+                    THỜI GIAN PHẢN HỒI · {activeSla.label.replace(/ SLA$/, '')}
                   </div>
-                  <div className="text-right">
-                    <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase whitespace-nowrap">
-                      THỜI LƯỢNG
-                    </div>
-                    <div className="text-[16px] font-bold font-mono tabular-nums text-slate-800 leading-tight">
-                      {formatMmSs(selectedSession.durationSec)}
-                    </div>
+                  <div
+                    className={`text-[16px] font-bold font-mono tabular-nums leading-tight ${activeSla.headerTextClass}`}
+                  >
+                    {activeSla.timerText}
                   </div>
                 </div>
               </div>
@@ -1577,15 +1499,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       <span>Tiếp nhận</span>
                     </button>
                   </div>
-                ) : selectedSession.lifecycleStatus === 'new' ? (
-                  <button
-                    type="button"
-                    onClick={() => handleAcceptSession(selectedSession.id)}
-                    className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold inline-flex items-center gap-1.5"
-                  >
-                    <UserCheck size={13.5} />
-                    <span>Tiếp nhận từ hàng đợi</span>
-                  </button>
                 ) : null}
               </div>
 
