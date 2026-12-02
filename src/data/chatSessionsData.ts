@@ -37,6 +37,10 @@ export interface LinkedCustomerProfile {
   id: string;
   cif: string;
   name: string;
+  gender?: string;
+  customerType?: 'KHCN' | 'KHDN';
+  identityDocument?: string;
+  birthDate?: string;
   phone: string;
   email: string;
   segment: string;
@@ -58,9 +62,11 @@ export interface TicketContactItem {
   code: string;
   interactionCode?: string;
   subject: string;
+  workcode?: string;
+  resolutionText?: string;
   channel: string;
   createdAt: string;
-  status: 'Đang xử lý' | 'Hoàn thành' | 'Chờ xác minh';
+  status: 'Đang xử lý' | 'Hoàn thành' | 'Pending';
   priority: 'Cao' | 'Trung bình' | 'Thấp';
   outboundCalls: OutboundCallRecord[];
 }
@@ -233,12 +239,9 @@ export const QUICK_REPLY_TEMPLATES: QuickReplyTemplate[] = [
 ];
 
 export const TRANSFER_TARGETS = [
-  { id: 'q-khancap', label: 'Hàng đợi Hỗ trợ Khẩn cấp (Khóa thẻ / Gian lận)', type: 'Hàng đợi' },
-  { id: 'q-taichinh', label: 'Hàng đợi Tài chính · Chuyển khoản', type: 'Hàng đợi' },
-  { id: 'q-the', label: 'Hàng đợi Thẻ & Tín dụng', type: 'Hàng đợi' },
-  { id: 'q-digibank', label: 'Hàng đợi Hỗ trợ Digibank / Digiweb', type: 'Hàng đợi' },
-  { id: 'ag-minhduc', label: 'Trần Minh Đức (Chuyên viên Tài chính)', type: 'Agent' },
-  { id: 'ag-thuphuong', label: 'Nguyễn Thu Phương (Chuyên viên Thẻ)', type: 'Agent' },
+  { username: 'minhduc', name: 'Trần Minh Đức', role: 'Agent', activeChats: 2 },
+  { username: 'thuphuong', name: 'Nguyễn Thu Phương', role: 'Agent', activeChats: 1 },
+  { username: 'supervisor.ca2', name: 'Giám sát ca 2', role: 'Supervisor', activeChats: 0 },
 ];
 
 export const WORKCODE_OPTIONS = [
@@ -256,6 +259,8 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
       code: 'TK-2611081',
       interactionCode: 'IN-2611080',
       subject: 'Tra soát giao dịch chuyển khoản liên ngân hàng 5.000.000đ',
+      workcode: 'Tra soát chuyển khoản nhanh 24/7',
+      resolutionText: 'Đã xác nhận mã giao dịch và thông báo dự kiến hoàn tiền trong 24 giờ.',
       channel: 'Zalo OA',
       createdAt: '09/11/2026 16:20',
       status: 'Đang xử lý',
@@ -287,7 +292,7 @@ export const INITIAL_TICKETS_BY_CUSTOMER: Record<string, TicketContactItem[]> = 
       subject: 'Đối soát phí chuyển khoản nhanh Napas 24/7 phát sinh giao dịch lỗi',
       channel: 'Zalo OA',
       createdAt: '09/11/2026 16:28',
-      status: 'Chờ xác minh',
+      status: 'Pending',
       priority: 'Trung bình',
       outboundCalls: [],
     },
@@ -846,6 +851,10 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         id: 'cust-kl-1',
         cif: '00192844',
         name: 'Trần Khánh Linh',
+        gender: 'Nữ',
+        customerType: 'KHCN',
+        identityDocument: '0011••••8827',
+        birthDate: '19/03/1999',
         phone: '0912 884 510',
         email: 'khanhlinh.tran@vngroup.vn',
         segment: 'VIP · GOLD',
@@ -856,6 +865,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         id: 'cust-kl-2',
         cif: '00881209',
         name: 'Công ty TNHH Minh Khang',
+        customerType: 'KHDN',
         phone: '024 3884 5100',
         email: 'ketoan@minhkhang.vn',
         segment: 'SME Doanh nghiệp',
@@ -1302,8 +1312,16 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
         sender: 'customer',
         senderLabel: 'NGUYỄN HOÀNG NAM',
         roleTag: 'KHÁCH HÀNG',
+        time: '14:46',
+        text: 'Mình vừa chuyển một khoản 15 triệu trên Digiweb.',
+      },
+      {
+        id: 'ml4-3',
+        sender: 'customer',
+        senderLabel: 'NGUYỄN HOÀNG NAM',
+        roleTag: 'KHÁCH HÀNG',
         time: '14:47',
-        text: 'Mình chuyển nhầm số tài khoản 15 triệu, nhờ hỗ trợ tra soát giữ lệnh ngay giúp mình!',
+        text: 'Mình chuyển nhầm số tài khoản, nhờ hỗ trợ giữ lệnh ngay!',
       },
     ],
   },
@@ -1452,6 +1470,30 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
       },
       {
         id: 'ml7-2',
+        sender: 'customer',
+        senderLabel: 'TRƯƠNG DUY KHÁNH',
+        roleTag: 'KHÁCH HÀNG',
+        time: '14:41',
+        text: 'Chào anh/chị, em đang dùng Digibank ạ.',
+      },
+      {
+        id: 'ml7-3',
+        sender: 'customer',
+        senderLabel: 'TRƯƠNG DUY KHÁNH',
+        roleTag: 'KHÁCH HÀNG',
+        time: '14:42',
+        text: 'Em đã có tài khoản thanh toán rồi.',
+      },
+      {
+        id: 'ml7-4',
+        sender: 'customer',
+        senderLabel: 'TRƯƠNG DUY KHÁNH',
+        roleTag: 'KHÁCH HÀNG',
+        time: '14:43',
+        text: 'Em có thể chọn số ngay trên ứng dụng không ạ?',
+      },
+      {
+        id: 'ml7-5',
         sender: 'customer',
         senderLabel: 'TRƯƠNG DUY KHÁNH',
         roleTag: 'KHÁCH HÀNG',

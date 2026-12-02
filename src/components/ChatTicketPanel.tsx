@@ -55,6 +55,7 @@ interface HistoricalTicketRow {
   status: string;
   priority: 'Cao' | 'Trung bình' | 'Thấp';
   requestText?: string;
+  resolutionText?: string;
 }
 
 const SAMPLE_HISTORY_ROWS: HistoricalTicketRow[] = [
@@ -260,7 +261,9 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
         setSelectedRowCode(matched.code);
         setTicketStatus(matched.status);
         setPriority(matched.priority === 'Cao' ? 'Cao' : 'Bình thường');
+        setWorkcode(matched.workcode || session.workcode || TICKET_WORKCODES[1]);
         setRequestText(matched.subject);
+        setResolutionText(matched.resolutionText ?? '');
         return;
       }
     }
@@ -269,6 +272,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
     setPriority(session.priority === 'urgent' ? 'Cao' : 'Bình thường');
     setWorkcode(session.workcode || TICKET_WORKCODES[1]);
     setRequestText(session.lastMessagePreview || '');
+    setResolutionText('');
   }, [initialTicketCode, session.id]);
 
   // Build combined ticket list: Draft-1 (if active) + customer's real tickets + sample past rows
@@ -290,7 +294,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
       : []),
     ...tickets.map((t, idx) => ({
       code: t.code,
-      workcode: workcode || t.subject,
+      workcode: t.workcode || session.workcode || '—',
       dotColor: t.status === 'Hoàn thành' ? 'bg-emerald-500' : 'bg-amber-400',
       creator: 'ba.tuann',
       assignee: 'ba.tuann',
@@ -300,6 +304,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
       status: t.status,
       priority: t.priority,
       requestText: t.subject,
+      resolutionText: t.resolutionText,
     })),
     ...SAMPLE_HISTORY_ROWS,
   ];
@@ -320,6 +325,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
     if (row.requestText) {
       setRequestText(row.requestText);
     }
+    setResolutionText(row.resolutionText ?? '');
     setTicketTab('form');
   };
 
@@ -691,7 +697,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   if (matchedTicket) {
                     handleSelectRow({
                       code: matchedTicket.code,
-                      workcode,
+                      workcode: matchedTicket.workcode || session.workcode || '—',
                       dotColor: 'bg-amber-400',
                       creator: 'ba.tuann',
                       assignee: 'ba.tuann',
@@ -699,6 +705,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       status: matchedTicket.status,
                       priority: matchedTicket.priority,
                       requestText: matchedTicket.subject,
+                      resolutionText: matchedTicket.resolutionText,
                     });
                   }
                 }}
@@ -909,7 +916,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     >
                       <option value="New">New</option>
                       <option value="Đang xử lý">Đang xử lý</option>
-                      <option value="Chờ phản hồi">Chờ phản hồi</option>
+                      <option value="Pending">Pending</option>
                       <option value="Hoàn thành">Hoàn thành</option>
                     </select>
                   </div>

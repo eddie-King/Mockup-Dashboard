@@ -2,12 +2,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Clock3,
+  Ellipsis,
+  FileText,
   Mail,
+  MessageCircle,
   MessageSquare,
   Phone,
+  PhoneIncoming,
   Plus,
+  RotateCcw,
+  SlidersHorizontal,
   Tag,
-  Ticket,
   User,
 } from 'lucide-react';
 import {
@@ -38,6 +44,8 @@ interface ContactHistoryTimelineProps {
   onOpenTicketCode?: (ticketCode: string) => void;
   onOpenCreateTicket?: () => void;
   compact?: boolean;
+  layout?: 'default' | 'identification';
+  profileFilterId?: string;
 }
 
 function splitDateAndTime(contactedAt: string): {
@@ -141,6 +149,79 @@ const ChannelBadgeIcon: React.FC<{
   );
 };
 
+const identificationChannels = [
+  { key: 'all', label: 'Tất cả', icon: null, color: 'border-[#2E5B7B] bg-white text-[#2E5B7B]' },
+  { key: 'email', label: 'Email', icon: Mail, color: 'bg-[#D91C2B] text-white' },
+  { key: 'chat', label: 'Chat', icon: MessageCircle, color: 'bg-[#27AFC8] text-white' },
+  { key: 'call', label: 'Cuộc gọi', icon: Phone, color: 'bg-[#42AB59] text-white' },
+  { key: 'social', label: 'MXH', icon: Ellipsis, color: 'bg-[#7065EE] text-white' },
+] as const;
+
+const ticketActivityChannels = [
+  { key: 'call', label: 'Cuộc gọi', icon: Phone },
+  { key: 'email', label: 'Email', icon: Mail },
+  { key: 'zalo', label: 'Zalo', text: 'Z' },
+  { key: 'social', label: 'Mạng xã hội', text: 'S' },
+] as const;
+
+type TicketActivityChannel = typeof ticketActivityChannels[number]['key'];
+type TicketActivity = Record<TicketActivityChannel, Set<string>>;
+
+const ticketStatusColors: Record<TicketContactItem['status'], string> = {
+  'Đang xử lý': 'bg-[#FF9700] text-[#492500]',
+  'Hoàn thành': 'bg-[#16813A] text-white',
+  Pending: 'bg-[#7E22CE] text-white',
+};
+
+function LinkedTicketCard({ ticket, workcode, order, activity, onOpen }: {
+  ticket: TicketContactItem;
+  workcode: string;
+  order: number;
+  activity?: TicketActivity;
+  onOpen?: (code: string) => void;
+}) {
+  return (
+    <div className="@container relative grid grid-cols-[minmax(0,1fr)_28px] overflow-hidden rounded-[5px] border border-[#D9E2EA] bg-[#F0F2F4] text-[#40586A]">
+      <div className="relative min-w-0 px-2.5 py-2 @min-[430px]:px-3">
+        <div className="mb-1.5 flex flex-wrap justify-end gap-1 @min-[430px]:absolute @min-[430px]:right-2.5 @min-[430px]:top-2.5 @min-[430px]:mb-0">
+          {ticketActivityChannels.map((channel) => {
+            const count = activity?.[channel.key].size ?? 0;
+            return (
+              <span key={channel.key} title={`${channel.label}: ${count}`} className="inline-flex h-4 min-w-7 items-center justify-center gap-0.5 whitespace-nowrap rounded-full border border-[#D5E0EC] bg-white px-1 text-[9px] font-semibold tabular-nums text-[#2E5578]">
+                {'icon' in channel ? <channel.icon size={10} aria-hidden="true" /> : <span aria-hidden="true">{channel.text}</span>}
+                <span className="sr-only">{channel.label} </span>{count}
+              </span>
+            );
+          })}
+        </div>
+        <dl className="grid grid-cols-1 gap-x-2.5 gap-y-1 text-[11px] leading-snug @min-[260px]:grid-cols-[max-content_minmax(0,1fr)] [&>dd]:min-w-0 [&>dd]:break-words [&>dd]:mb-1 @min-[260px]:[&>dd]:mb-0 [&>dt]:font-bold [&>dt]:text-[#2E5578] @min-[260px]:[&>dt]:text-right">
+          <dt>Trạng thái:</dt>
+          <dd>
+            <span className={`inline-flex min-h-[18px] max-w-full items-center justify-center rounded-full px-2 py-0.5 text-center text-[10px] font-bold leading-tight ${ticketStatusColors[ticket.status]}`}>
+              {ticket.status}
+            </span>
+          </dd>
+          <dt>Workcode:</dt>
+          <dd>{ticket.workcode || workcode || '—'}</dd>
+          <dt>Yêu cầu:</dt>
+          <dd>{ticket.subject || '—'}</dd>
+          <dt>Nội dung xử lý:</dt>
+          <dd>{ticket.resolutionText || '—'}</dd>
+        </dl>
+      </div>
+      <span aria-hidden="true" className="grid place-items-center bg-[#FF6426] text-[12px] font-bold tabular-nums text-white">{order}</span>
+      {onOpen && (
+        <button
+          type="button"
+          aria-label={`Mở ticket ${ticket.code}`}
+          onClick={() => onOpen(ticket.code)}
+          className="absolute inset-0 cursor-pointer rounded-[4px] hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#2E5578]"
+        />
+      )}
+    </div>
+  );
+}
+
 export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
   session,
   customer,
@@ -151,6 +232,8 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
   onOpenTicketCode,
   onOpenCreateTicket,
   compact = false,
+  layout = 'default',
+  profileFilterId,
 }) => {
   const [channelFilter, setChannelFilter] = useState<
     'all' | 'call' | 'chat' | 'social' | 'email'
@@ -160,6 +243,8 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
   >('all');
   const [cifFilter, setCifFilter] = useState<string>('all');
   const [showLinkedTickets, setShowLinkedTickets] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
+  const chatOnly = layout === 'identification' && !profileFilterId;
 
   useEffect(() => {
     setCifFilter('all');
@@ -362,6 +447,27 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
     ticketsByCustomer,
   ]);
 
+  const activityByTicket = useMemo(() => {
+    const byCode = new Map<string, TicketActivity>();
+    for (const entry of contactHistoryItems) {
+      for (const ticket of entry.attachedTickets) {
+        let activity = byCode.get(ticket.code);
+        if (!activity) {
+          activity = {
+            call: new Set(ticket.outboundCalls.map(({ callCode }) => callCode)),
+            email: new Set(),
+            zalo: new Set(),
+            social: new Set(),
+          };
+          byCode.set(ticket.code, activity);
+        }
+        if (resolveBrand(entry) === 'zalo') activity.zalo.add(entry.code);
+        else if (entry.channelGroup !== 'chat') activity[entry.channelGroup].add(entry.code);
+      }
+    }
+    return byCode;
+  }, [contactHistoryItems]);
+
   const cifOptions = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of contactHistoryItems) {
@@ -376,9 +482,15 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
   }, [linkedProfiles, contactHistoryItems]);
 
   const cifFilteredItems = useMemo(() => {
-    if (cifFilter === 'all') return contactHistoryItems;
-    return contactHistoryItems.filter((item) => item.customerId === cifFilter);
-  }, [contactHistoryItems, cifFilter]);
+    if (chatOnly) {
+      return contactHistoryItems
+        .filter((item) => item.channelGroup === 'chat' || item.isCurrent)
+        .map((item) => item.channelGroup === 'chat' ? item : { ...item, channelGroup: 'chat' as const });
+    }
+    const selectedProfile = profileFilterId ?? cifFilter;
+    if (selectedProfile === 'all') return contactHistoryItems;
+    return contactHistoryItems.filter((item) => item.customerId === selectedProfile);
+  }, [chatOnly, contactHistoryItems, cifFilter, profileFilterId]);
 
   const channelCounts = useMemo(() => {
     const dirFiltered =
@@ -425,6 +537,122 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
     return groups;
   }, [filteredItems]);
 
+  if (layout === 'identification') {
+    const historyYear = (contactedAt: string) => contactedAt.match(/\b\d{4}\b/)?.[0] ?? String(new Date().getFullYear());
+    const visibleChannels = chatOnly
+      ? identificationChannels.filter(({ key }) => key === 'chat')
+      : identificationChannels;
+    return (
+      <div className="space-y-2 text-[#2E5578]">
+        <button
+          type="button"
+          aria-label="Đặt lại bộ lọc lịch sử"
+          onClick={() => {
+            setChannelFilter('all');
+            setDirectionFilter('all');
+            setShowLinkedTickets(true);
+            setShowFilters(false);
+          }}
+          className="grid size-8 place-items-center rounded-full bg-[#5DA5EE] text-white"
+        >
+          {chatOnly ? <RotateCcw size={17} aria-hidden="true" /> : <PhoneIncoming size={17} aria-hidden="true" />}
+        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {visibleChannels.map(({ key, label, icon: Icon, color }) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={`${label} (${channelCounts[key]})`}
+                aria-pressed={chatOnly || channelFilter === key}
+                onClick={() => setChannelFilter(key)}
+                className={`relative grid size-8 place-items-center rounded-full ${color} ${key === 'all' ? 'border-2' : ''} aria-pressed:outline-2 aria-pressed:outline-offset-2 aria-pressed:outline-[#2E5B7B]`}
+              >
+                {Icon ? <Icon size={16} aria-hidden="true" /> : <span className="text-[10px]">ALL</span>}
+                <span className="absolute -right-1 -top-1 rounded-full bg-[#F12635] px-1 text-[9px] font-bold leading-4 text-white ring-1 ring-white">
+                  {channelCounts[key]}
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Bộ lọc lịch sử"
+            aria-expanded={showFilters}
+            onClick={() => setShowFilters((open) => !open)}
+            className="grid size-8 place-items-center rounded hover:bg-[#EFF5F9]"
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" />
+          </button>
+        </div>
+        {showFilters && (
+          <div className="flex flex-wrap items-center gap-2 border-y border-[#E2E8EE] py-2 text-[11px]">
+            <label className="flex items-center gap-1">
+              Hướng
+              <select
+                value={directionFilter}
+                onChange={(event) => setDirectionFilter(event.target.value as typeof directionFilter)}
+                className="rounded border border-[#DCE4EB] bg-white px-1 py-0.5"
+              >
+                <option value="all">Tất cả</option>
+                <option value="inbound">Inbound</option>
+                <option value="outbound">Outbound</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1">
+              <input type="checkbox" checked={showLinkedTickets} onChange={(event) => setShowLinkedTickets(event.target.checked)} />
+              Ticket liên kết
+            </label>
+          </div>
+        )}
+        {filteredItems.length === 0 && <p className="py-4 text-[11px] text-slate-500">Chưa có lượt liên hệ phù hợp.</p>}
+        <ol className="space-y-2">
+          {filteredItems.map((item, index) => {
+            const year = historyYear(item.contactedAt);
+            const previousItem = filteredItems[index - 1];
+            const channel = identificationChannels.find(({ key }) => key === item.channelGroup);
+            const Icon = channel?.icon ?? MessageCircle;
+            return (
+              <li key={item.id}>
+                {(!previousItem || historyYear(previousItem.contactedAt) !== year) && (
+                  <div className="mb-2 inline-flex rounded-full bg-[#F76522] px-3 py-1 text-[11px] font-bold text-white">{year}</div>
+                )}
+                <div className="relative flex min-w-0 items-start gap-2">
+                  <span className="absolute bottom-0 left-4 top-8 border-l border-[#DCE4EB]" aria-hidden="true" />
+                  <span role="img" aria-label={channel?.label ?? 'Chat'} className={`grid size-8 shrink-0 place-items-center rounded-full ${channel?.color ?? 'bg-[#27AFC8] text-white'}`}>
+                    <Icon size={16} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1 pt-2 text-[11px]">
+                    <p className="leading-snug">
+                      <span className="tabular-nums">{item.contactedAt}</span>
+                      <strong className="font-semibold"> · {item.customerCif} · {item.customerName}</strong>
+                      {item.workcode && <span> · {item.workcode}</span>}
+                    </p>
+                    {showLinkedTickets && item.attachedTickets.map((ticket, index) => (
+                      <div key={ticket.code} className="mt-2 flex min-w-0 items-start gap-2">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#FA9B2B] text-white"><FileText size={15} aria-hidden="true" /></span>
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1 flex items-center gap-1 text-[10px]">{ticket.createdAt}<Clock3 size={11} className="text-[#E73828]" aria-hidden="true" /></div>
+                          <LinkedTicketCard
+                            ticket={ticket}
+                            workcode={item.workcode}
+                            order={index + 1}
+                            activity={activityByTicket.get(ticket.code)}
+                            onOpen={onOpenTicketCode}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    );
+  }
+
   return (
     <div className={`${compact ? 'space-y-3' : 'p-3.5 space-y-3'} bg-white`}>
       {/* Row 1: Channel Pill Filters */}
@@ -443,6 +671,7 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
             <button
               key={tab.key}
               type="button"
+              aria-pressed={active}
               onClick={() => setChannelFilter(tab.key)}
               className={`h-7 px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap tabular-nums ${
                 active
@@ -645,41 +874,16 @@ export const ContactHistoryTimeline: React.FC<ContactHistoryTimelineProps> = ({
                           <div className="pt-0.5">
                             {item.attachedTickets.length > 0 ? (
                               <div className="space-y-1">
-                                {item.attachedTickets.map((tk) => {
-                                  const statusBadgeClass =
-                                    tk.status === 'Hoàn thành'
-                                      ? 'bg-[#ECFDF5] text-[#15803D]'
-                                      : tk.status === 'Chờ xác minh'
-                                      ? 'bg-[#F3E8FF] text-[#7E22CE]'
-                                      : 'bg-[#FCECE4] text-[#C8501F]';
-                                  const statusText =
-                                    tk.status === 'Chờ xác minh' ? 'Chờ KH' : tk.status;
-
-                                  return (
-                                    <button
-                                      key={tk.code}
-                                      type="button"
-                                      onClick={() => onOpenTicketCode?.(tk.code)}
-                                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F3F5F7] hover:bg-[#EAEFF3] border border-transparent hover:border-[#D45B27]/45 flex items-center gap-2 text-left transition-colors"
-                                    >
-                                      <Ticket
-                                        size={12.5}
-                                        className="text-slate-500 shrink-0"
-                                      />
-                                      <span className="font-mono text-[11.5px] font-bold text-[#152836] shrink-0">
-                                        {tk.code}
-                                      </span>
-                                      <span
-                                        className={`px-1.5 py-0.5 rounded text-[10.5px] font-semibold whitespace-nowrap shrink-0 ${statusBadgeClass}`}
-                                      >
-                                        {statusText}
-                                      </span>
-                                      <span className="text-[12px] text-slate-600 truncate">
-                                        {tk.subject}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
+                                {item.attachedTickets.map((ticket, index) => (
+                                  <LinkedTicketCard
+                                    key={ticket.code}
+                                    ticket={ticket}
+                                    workcode={item.workcode}
+                                    order={index + 1}
+                                    activity={activityByTicket.get(ticket.code)}
+                                    onOpen={onOpenTicketCode}
+                                  />
+                                ))}
 
                                 {item.isCurrent && onOpenCreateTicket && (
                                   <button

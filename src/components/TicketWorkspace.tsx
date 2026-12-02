@@ -160,7 +160,7 @@ function mapLegacyPriority(p: 'Cao' | 'Trung bình' | 'Thấp'): TicketPriorityV
 
 function mapLegacyStatus(s: TicketContactItem['status']): TicketStatusValue {
   if (s === 'Hoàn thành') return 'Hoàn thành';
-  if (s === 'Chờ xác minh') return 'Chờ phản hồi';
+  if (s === 'Pending') return 'Chờ phản hồi';
   return 'Đang xử lý';
 }
 
@@ -780,13 +780,15 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
         code: t.code,
         interactionCode: t.interactionCode,
         subject: t.requestText,
+        workcode: t.workcode,
+        resolutionText: t.resolutionText,
         channel: t.channel,
         createdAt: t.createdAt,
         status:
           t.status === 'Hoàn thành'
             ? 'Hoàn thành'
             : t.status === 'Chờ phản hồi'
-            ? 'Chờ xác minh'
+            ? 'Pending'
             : 'Đang xử lý',
         priority:
           t.priority === 'Khẩn cấp' || t.priority === 'Cao'
