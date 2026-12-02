@@ -1153,7 +1153,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </div>
                 {visibleNew.map((s) => {
                   const cust = s.linkedCustomers[0];
-                  const sla = computeSlaInfo(s);
                   return (
                     <div
                       key={s.id}
@@ -1185,7 +1184,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       </p>
                       <div className="mt-2 pt-2 border-t border-[#E2E8EE] flex items-center justify-between gap-2">
                         <span
-                          className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono tabular-nums text-[10.5px] font-bold ${sla.badgeClass}`}
+                          className="inline-flex items-center gap-1 font-mono text-[10.5px] font-bold tabular-nums text-slate-600"
                           title="Thời gian chờ kể từ khi khách hàng nhắn vào"
                         >
                           <Clock size={10} />
