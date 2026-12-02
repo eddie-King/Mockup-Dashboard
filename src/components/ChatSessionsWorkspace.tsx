@@ -2,8 +2,10 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
   BellRing,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   Image as ImageIcon,
   Layers,
   MessageSquare,
@@ -198,6 +200,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const [pendingAttachment, setPendingAttachment] = useState<string | null>(null);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
+  const [copiedHeaderSender, setCopiedHeaderSender] = useState(false);
 
   // Docked Ticket Workspace state (keeps Chat pane completely intact while handling Ticket)
   const [ticketWorkspaceOpen, setTicketWorkspaceOpen] = useState(false);
@@ -1771,10 +1774,30 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <h2 className="text-[14.5px] font-bold text-slate-900 truncate leading-snug">
                       {activeCustomer.name}
                     </h2>
-                    <div className="mt-0.5 text-[11.5px] text-slate-500 whitespace-nowrap">
-                      Bắt đầu{' '}
-                      <span className="font-mono tabular-nums text-slate-600">
-                        {selectedSession.startedAt}
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(selectedSession.senderId).catch(() => {});
+                          setCopiedHeaderSender(true);
+                          window.setTimeout(() => setCopiedHeaderSender(false), 1500);
+                          onNotify?.(`Đã sao chép SenderID: ${selectedSession.senderId}`);
+                        }}
+                        title={`Nhấp để sao chép SenderID: ${selectedSession.senderId}`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border border-[#CBD5E1] bg-white hover:bg-slate-50 text-[11.5px] font-mono text-slate-700 max-w-[210px] transition-colors"
+                      >
+                        <span className="truncate">{selectedSession.senderId}</span>
+                        {copiedHeaderSender ? (
+                          <Check size={11.5} className="text-emerald-600 shrink-0" />
+                        ) : (
+                          <Copy size={11.5} className="text-slate-400 shrink-0" />
+                        )}
+                      </button>
+                      <span className="text-[11.5px] text-slate-500 whitespace-nowrap">
+                        Bắt đầu{' '}
+                        <span className="font-mono tabular-nums text-slate-600">
+                          {selectedSession.startedAt}
+                        </span>
                       </span>
                     </div>
                   </div>
