@@ -682,9 +682,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   const handleCompleteSession = () => {
     if (!selectedSession || selectedSession.lifecycleStatus !== 'accepted') return;
-    const remainingAccepted = sessions.filter(
-      (s) => s.lifecycleStatus === 'accepted' && s.id !== selectedSession.id
-    );
+    const nowHm = getNowHm();
     setSessions((prev) =>
       prev.map((s) =>
         s.id === selectedSession.id
@@ -694,6 +692,15 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               completedByAgent: 'ba.tuann',
               customerWaitSec: 0,
               subStatusText: 'Đã kết thúc',
+              messages: [
+                ...s.messages,
+                {
+                  id: `m-done-${Date.now()}`,
+                  sender: 'done-divider',
+                  time: nowHm,
+                  text: '',
+                },
+              ],
             }
           : s
       )
@@ -703,9 +710,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       delete next[selectedSession.id];
       return next;
     });
-    if (remainingAccepted.length > 0) {
-      setSelectedId(remainingAccepted[0].id);
-    }
     onNotify?.(`Đã kết thúc phiên ${selectedSession.interactionCode}.`);
   };
 
@@ -1715,20 +1719,22 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </div>
 
                 {selectedSession.messages.map((msg) => {
-                  if (msg.sender === 'routing') {
+                  if (msg.sender === 'routing' || msg.sender === 'system') {
                     return null;
                   }
-                  if (msg.sender === 'system') {
+                  if (msg.sender === 'done-divider') {
                     return (
-                      <div key={msg.id} className="flex justify-center">
-                        <div className="px-4 py-1.5 rounded-full bg-[#EFF3F6] text-[11.5px] text-slate-600 text-center max-w-[90%]">
-                          <span className="font-bold text-slate-700">HỆ THỐNG</span>
-                          <span className="mx-1.5 text-slate-400">·</span>
-                          <span>{msg.text}</span>
-                          <span className="ml-2 font-mono tabular-nums text-[10.5px] text-slate-400">
-                            {msg.time}
-                          </span>
-                        </div>
+                      <div
+                        key={msg.id}
+                        role="separator"
+                        aria-label="Phiên chat đã kết thúc"
+                        className="py-2 flex items-center gap-2.5"
+                      >
+                        <span className="flex-1 h-[1.5px] rounded-full bg-[#CBD5E1]" />
+                        <span className="w-5 h-5 rounded-full bg-[#E6F4EE] border border-[#B7E1CD] text-[#1B8A5A] inline-flex items-center justify-center shrink-0">
+                          <Check size={11.5} strokeWidth={2.6} />
+                        </span>
+                        <span className="flex-1 h-[1.5px] rounded-full bg-[#CBD5E1]" />
                       </div>
                     );
                   }

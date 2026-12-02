@@ -16,6 +16,7 @@ export type CompletionOutcome =
 export type ChatMessageSender =
   | 'system'
   | 'routing'
+  | 'done-divider'
   | 'bot'
   | 'customer'
   | 'agent';
@@ -887,12 +888,12 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         time: '10:16',
         text: 'Dạ hạn mức chuyển khoản của chị hiện là 3 tỷ/ngày trên Digibank ạ. Chị cần điều chỉnh thêm không ạ?',
       },
-      // Current session with full Bot ↔ Customer transcript (STT 31)
+      // Mark-as-done divider at the end of previous session
       {
-        id: 'm-act2-1',
-        sender: 'system',
-        time: '14:39',
-        text: 'Phiên mới bắt đầu qua Zalo OA · Bot FPT tiếp nhận trước khi bàn giao CSM',
+        id: 'm-act2-done-prev',
+        sender: 'done-divider',
+        time: '10:16',
+        text: '',
       },
       {
         id: 'm-act2-2',
@@ -1185,6 +1186,12 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         time: '13:57',
         text: 'Cảm ơn bạn đã hỗ trợ rất nhanh nhé!',
       },
+      {
+        id: 'm-cmp1-done',
+        sender: 'done-divider',
+        time: '13:58',
+        text: '',
+      },
     ],
   },
   {
@@ -1236,6 +1243,12 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         roleTag: 'KHÁCH HÀNG',
         time: '11:11',
         text: 'Gọi lại tư vấn giúp chị gói mở thẻ tín dụng hoàn tiền nhé, SĐT 0977520114.',
+      },
+      {
+        id: 'm-cmp2-done',
+        sender: 'done-divider',
+        time: '11:24',
+        text: '',
       },
     ],
   },
