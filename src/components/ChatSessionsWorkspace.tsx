@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
-  BellRing,
   Check,
   CheckCircle2,
   Clock,
@@ -10,14 +9,11 @@ import {
   Layers,
   MessageSquare,
   MessageSquareText,
-  PanelLeftClose,
   PanelLeftOpen,
-  PanelRight,
   Paperclip,
   Search,
   Send,
   Smile,
-  Square,
   Ticket,
   UserCheck,
   X,
@@ -26,7 +22,6 @@ import {
   CHANNEL_META,
   ChatChannelType,
   ChatSessionRecord,
-  EXTRA_LOAD_TEST_SESSIONS,
   INITIAL_CHAT_SESSIONS,
   INITIAL_MANUAL_INTERACTIONS,
   INITIAL_TICKETS_BY_CUSTOMER,
@@ -170,9 +165,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all-open');
   const [channelFilter, setChannelFilter] = useState<'all' | ChatChannelType>('all');
   const [searchQuery, setSearchQuery] = useState('');
-
-  // 10-session load simulation toggle (STT 34)
-  const [loadTestEnabled, setLoadTestEnabled] = useState(false);
 
   // Per-session in-memory draft map (STT 35 — lost on exit/reload per VDC)
   const [draftsBySession, setDraftsBySession] = useState<Record<string, string>>({
@@ -416,84 +408,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     () => visibleSessions.filter((s) => s.lifecycleStatus === 'completed'),
     [visibleSessions]
   );
-
-  const handleSimulateUnreadMessage = () => {
-    const sampleCustomerReplies = [
-      'Em ơi kiểm tra giúp mình giao dịch này đã hoàn tất chưa ạ?',
-      'Mình vừa nhận được SMS xác nhận rồi, nhờ bạn kiểm tra giúp nhé.',
-      'Cho mình hỏi thêm về biểu phí chuyển khoản quốc tế được không ạ?',
-      'Bạn ơi mình vẫn đang đợi phản hồi nhé, có thông tin mới báo mình nha.',
-    ];
-    const candidates = sessions.filter(
-      (s) => s.lifecycleStatus === 'accepted' && s.id !== selectedId
-    );
-    const target =
-      candidates.find((s) => s.unreadCount === 0) ??
-      candidates[0] ??
-      sessions.find((s) => s.lifecycleStatus !== 'completed' && s.id !== selectedId);
-
-    if (!target) {
-      onNotify?.('Không có phiên khác đang mở để giả lập tin nhắn mới.');
-      return;
-    }
-
-    const nowHm = getNowHm();
-    const replyText =
-      sampleCustomerReplies[target.messages.length % sampleCustomerReplies.length];
-    const activeCust =
-      target.linkedCustomers.find((c) => c.id === target.activeCustomerId) ??
-      target.linkedCustomers[0];
-
-    setSessions((prev) =>
-      prev.map((s) =>
-        s.id === target.id
-          ? {
-              ...s,
-              unreadCount: s.unreadCount + 1,
-              lastMessageTime: nowHm,
-              lastMessagePreview: replyText,
-              customerWaitSec: s.customerWaitSec > 0 ? s.customerWaitSec : 5,
-              messages: [
-                ...s.messages,
-                {
-                  id: `m-sim-${Date.now()}`,
-                  sender: 'customer',
-                  senderLabel: (activeCust?.name || 'KHÁCH HÀNG').toUpperCase(),
-                  roleTag: 'KHÁCH HÀNG',
-                  time: nowHm,
-                  text: replyText,
-                },
-              ],
-            }
-          : s
-      )
-    );
-    onNotify?.(
-      `${activeCust?.name ?? 'Khách hàng'} vừa gửi 1 tin nhắn mới (chưa đọc).`
-    );
-  };
-
-  const handleToggleLoadTest = () => {
-    if (!loadTestEnabled) {
-      setSessions((prev) => {
-        const existingIds = new Set(prev.map((p) => p.id));
-        const toAdd = EXTRA_LOAD_TEST_SESSIONS.filter((x) => !existingIds.has(x.id));
-        return [...prev, ...toAdd];
-      });
-      setLoadTestEnabled(true);
-      onNotify?.(
-        'Đã nạp chế độ tải 10 phiên đồng thời (Digiweb, Digibank, Zalo, Facebook) để kiểm thử chuyển phiên & lưu nháp.'
-      );
-    } else {
-      const extraIds = new Set(EXTRA_LOAD_TEST_SESSIONS.map((x) => x.id));
-      setSessions((prev) => prev.filter((p) => !extraIds.has(p.id)));
-      if (extraIds.has(selectedId)) {
-        setSelectedId('chat-act-2');
-      }
-      setLoadTestEnabled(false);
-      onNotify?.('Đã tắt chế độ giả lập 10 phiên, trở về danh sách tiêu chuẩn.');
-    }
-  };
 
   const handleSelectSession = (id: string) => {
     setSelectedId(id);
@@ -1193,99 +1107,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   return (
     <div className="h-full w-full flex flex-col bg-white rounded-xl border border-[#DCE4EB] overflow-hidden shadow-[0_1px_2px_rgba(21,40,54,0.04)]">
-      {/* FIXED WORKSPACE UTILITY STRIP */}
-      <div className="h-[44px] px-4 border-b border-[#E2E8EE] bg-[#F7F9FB] flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="text-[12.5px] font-bold text-[#152836] whitespace-nowrap">
-            Quản lý phiên chat
-          </span>
-          <span className="text-slate-300 hidden sm:inline">|</span>
-          <span className="text-[12px] text-slate-600 font-mono tabular-nums whitespace-nowrap">
-            Đang xử lý:{' '}
-            <strong
-              className={
-                countsByLifecycle.accepted >= 8
-                  ? 'text-[#D45B27]'
-                  : 'text-[#173240]'
-              }
-            >
-              {countsByLifecycle.accepted}/{MAX_CONCURRENT_SESSIONS}
-            </strong>
-          </span>
-          <span className="hidden lg:inline text-[11.5px] text-slate-400 truncate">
-            Kéo thanh dọc giữa các cột để điều chỉnh độ rộng khung làm việc
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {/* Simulate 1 new unread customer message */}
-          <button
-            type="button"
-            onClick={handleSimulateUnreadMessage}
-            className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-[#F3F6F9] text-slate-700 text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-            title="Giả lập khách hàng gửi 1 tin nhắn mới chưa đọc"
-          >
-            <BellRing size={13} className="text-[#D45B27]" />
-            <span>Giả lập 1 tin mới</span>
-          </button>
-
-          {/* 10-Session Load Test Toggle (STT 34) */}
-          <button
-            type="button"
-            onClick={handleToggleLoadTest}
-            className={`h-7 px-2.5 rounded-md border text-[12px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-              loadTestEnabled
-                ? 'bg-[#EDF3F6] border-[#173240] text-[#173240]'
-                : 'bg-white border-[#DCE4EB] text-slate-700 hover:bg-[#F3F6F9]'
-            }`}
-            title="Giả lập 10 phiên đang xử lý đồng thời để kiểm tra chuyển phiên, SLA và bản nháp"
-          >
-            <Layers size={13} />
-            <span>{loadTestEnabled ? 'Đang tải 10 phiên' : 'Giả lập 10 phiên'}</span>
-          </button>
-
-          {/* Layout Mode Controls */}
-          <div className="flex items-center gap-0.5 p-0.5 bg-white border border-[#DCE4EB] rounded-md">
-            <button
-              type="button"
-              onClick={() => setLayoutMode('three-pane')}
-              title="Bố cục dọc 3 cột cố định (Danh sách · Chat · CRM)"
-              className={`p-1 rounded transition-colors ${
-                layoutMode === 'three-pane'
-                  ? 'bg-[#173240] text-white'
-                  : 'text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              <PanelRight size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setLayoutMode('two-pane')}
-              title="Bố cục 2 cột (Danh sách · Chat)"
-              className={`p-1 rounded transition-colors ${
-                layoutMode === 'two-pane'
-                  ? 'bg-[#173240] text-white'
-                  : 'text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              <PanelLeftClose size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setLayoutMode('focus')}
-              title="Mở rộng tối đa khung Chat"
-              className={`p-1 rounded transition-colors ${
-                layoutMode === 'focus'
-                  ? 'bg-[#173240] text-white'
-                  : 'text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              <Square size={14} />
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* MAIN 3-PANE RESIZABLE HORIZONTAL ROW */}
       <div className="flex-1 min-h-0 flex overflow-x-auto overflow-y-hidden">
         {/* LEFT PANE: CONVERSATION LIST */}
@@ -1694,25 +1515,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   </div>
                 )}
               </div>
-
-              {/* Left Footer Summary */}
-              <div className="px-3.5 py-2 border-t border-[#E5E9F2] bg-[#FAFBFD] flex items-center justify-between text-[11px] text-slate-500 shrink-0">
-                <span>
-                  Tổng chưa đọc:{' '}
-                  <strong className="font-mono tabular-nums text-[#DC2626]">
-                    {channelStats.all.unread}
-                  </strong>
-                </span>
-                <span>
-                  Bản nháp đã lưu:{' '}
-                  <strong className="font-mono tabular-nums text-[#D97706]">
-                    {
-                      Object.values(draftsBySession).filter((v) => v.trim().length > 0)
-                        .length
-                    }
-                  </strong>
-                </span>
-              </div>
             </aside>
 
             {/* DRAG HANDLE: LEFT <-> CENTER */}
@@ -1913,13 +1715,14 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </div>
 
                 {selectedSession.messages.map((msg) => {
-                  if (msg.sender === 'system' || msg.sender === 'routing') {
+                  if (msg.sender === 'routing') {
+                    return null;
+                  }
+                  if (msg.sender === 'system') {
                     return (
                       <div key={msg.id} className="flex justify-center">
                         <div className="px-4 py-1.5 rounded-full bg-[#EFF3F6] text-[11.5px] text-slate-600 text-center max-w-[90%]">
-                          <span className="font-bold text-slate-700">
-                            {msg.sender === 'system' ? 'HỆ THỐNG' : 'ĐỊNH TUYẾN'}
-                          </span>
+                          <span className="font-bold text-slate-700">HỆ THỐNG</span>
                           <span className="mx-1.5 text-slate-400">·</span>
                           <span>{msg.text}</span>
                           <span className="ml-2 font-mono tabular-nums text-[10.5px] text-slate-400">
