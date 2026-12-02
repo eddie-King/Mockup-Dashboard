@@ -1,25 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Check,
-  ChevronDown,
-  Home,
-  MoreVertical,
-  RefreshCw,
-  ShieldCheck,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { AgentPresence } from '../data/mockDashboardData';
 
 interface TopBarProps {
-  breadcrumb: string[];
-  onGoHome: () => void;
+  title: string;
   agentStatus: AgentPresence;
   agentReason: string;
   onChangeAgentStatus: (status: AgentPresence, reason: string) => void;
-  soundEnabled: boolean;
-  onToggleSound: () => void;
-  onResetDemoData: () => void;
 }
 
 const STATUS_OPTIONS: {
@@ -60,27 +47,18 @@ const STATUS_OPTIONS: {
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({
-  breadcrumb,
-  onGoHome,
+  title,
   agentStatus,
   agentReason,
   onChangeAgentStatus,
-  soundEnabled,
-  onToggleSound,
-  onResetDemoData,
 }) => {
   const [statusOpen, setStatusOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
   const statusRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleOutside = (e: MouseEvent) => {
       if (statusRef.current && !statusRef.current.contains(e.target as Node)) {
         setStatusOpen(false);
-      }
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -114,53 +92,19 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <header className="h-[52px] bg-[#16313E] border-b border-[#234556] px-5 flex items-center justify-between gap-6 shrink-0 text-white">
-      {/* Left: Compact CSM V12 Badge + Home + Breadcrumb */}
-      <div className="flex items-center gap-3 min-w-0 text-[13px]">
-        <button
-          type="button"
-          onClick={onGoHome}
-          className="inline-flex items-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27] rounded-md"
-          title="Về Omni Dashboard"
-          aria-label="Trang chủ Dashboard"
-        >
-          <span className="h-7 px-2 rounded-md bg-[#DF5D27] text-white text-[11.5px] font-extrabold tracking-tight inline-flex items-center justify-center shadow-xs">
+      <div className="flex min-w-0 items-center gap-3">
+        <div className="inline-flex shrink-0 items-center gap-1.5">
+          <span className="inline-flex h-7 items-center rounded-md bg-[#DF5D27] px-2 text-[11.5px] font-extrabold text-white shadow-xs">
             CSM
           </span>
-          <span className="h-6 px-1.5 rounded bg-[#234556] text-slate-200 text-[10.5px] font-bold inline-flex items-center justify-center">
+          <span className="inline-flex h-6 items-center rounded bg-[#234556] px-1.5 text-[10.5px] font-bold text-slate-200">
             V12
           </span>
-        </button>
-
-        <span className="h-4 w-px bg-[#2C5265] shrink-0" />
-
-        <button
-          type="button"
-          onClick={onGoHome}
-          className="text-slate-300 hover:text-white transition-colors p-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27] shrink-0"
-          title="Về Omni Dashboard"
-          aria-label="Trang chủ Dashboard"
-        >
-          <Home size={15} strokeWidth={2.1} />
-        </button>
-        <div className="flex items-center gap-1.5 text-slate-300 truncate">
-          {breadcrumb.map((crumb, idx) => (
-            <React.Fragment key={`${crumb}-${idx}`}>
-              {idx > 0 && <span className="text-[#4B7489]">/</span>}
-              <span
-                className={
-                  idx === breadcrumb.length - 1
-                    ? 'text-white font-semibold truncate'
-                    : 'text-slate-300 whitespace-nowrap'
-                }
-              >
-                {crumb}
-              </span>
-            </React.Fragment>
-          ))}
         </div>
+        <span className="h-4 w-px shrink-0 bg-[#2C5265]" />
+        <h1 className="truncate text-[13px] font-semibold">{title}</h1>
       </div>
 
-      {/* Right: Agent Identity + Status Selector + Quick Menu */}
       <div className="flex items-center gap-3 shrink-0">
         {/* Agent Pill matching template dark header */}
         <div className="hidden sm:flex items-center gap-2.5 pl-1.5 pr-3 py-1 rounded-full bg-[#1E3E4E] border border-[#2C5366]">
@@ -230,55 +174,6 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </button>
                 );
               })}
-            </div>
-          )}
-        </div>
-
-        {/* Kebab Actions */}
-        <div className="relative" ref={menuRef}>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="relative p-1.5 rounded-md text-slate-300 hover:text-white hover:bg-[#234759] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D45B27]"
-            aria-label="Tùy chọn hệ thống"
-            title="Tùy chọn phiên demo"
-          >
-            <MoreVertical size={17} />
-            <span
-              className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#DF5D27]"
-              aria-hidden="true"
-            />
-          </button>
-
-          {menuOpen && (
-            <div className="absolute right-0 mt-1.5 w-56 bg-white border border-[#DCE4EB] rounded-lg shadow-xl py-1.5 z-50 text-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  onToggleSound();
-                  setMenuOpen(false);
-                }}
-                className="w-full px-3 py-2 text-left text-[12.5px] text-slate-700 hover:bg-[#F4F7F9] flex items-center gap-2.5"
-              >
-                {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-                <span>{soundEnabled ? 'Tắt âm báo ngưỡng SLA' : 'Bật âm báo ngưỡng SLA'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onResetDemoData();
-                  setMenuOpen(false);
-                }}
-                className="w-full px-3 py-2 text-left text-[12.5px] text-slate-700 hover:bg-[#F4F7F9] flex items-center gap-2.5"
-              >
-                <RefreshCw size={15} />
-                <span>Khôi phục dữ liệu demo gốc</span>
-              </button>
-              <div className="my-1 border-t border-slate-100" />
-              <div className="px-3 py-1.5 flex items-center gap-2 text-[11px] text-slate-500">
-                <ShieldCheck size={14} className="text-emerald-600 shrink-0" />
-                <span>Quyền hạn: Supervisor Ca 1</span>
-              </div>
             </div>
           )}
         </div>
