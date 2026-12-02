@@ -200,7 +200,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               />
             </svg>
             <span className="text-[15px] font-bold tracking-tight text-[#173240] whitespace-nowrap">
-              UniSpace-CX
+              CMS
             </span>
           </button>
         )}
