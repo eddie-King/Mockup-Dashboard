@@ -8,6 +8,8 @@ import {
   Layers,
   MessageSquare,
   MessageSquareText,
+  PanelLeftClose,
+  PanelLeftOpen,
   Paperclip,
   Search,
   Send,
@@ -231,6 +233,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   // Fixed vertical resizable layout (STT 34) — free-sizing across all panes
   const [leftWidth, setLeftWidth] = useState(320);
+  const [conversationListCollapsed, setConversationListCollapsed] = useState(false);
   const [chatPaneWidth, setChatPaneWidth] = useState<number | null>(null);
   const [identificationWidth, setIdentificationWidth] = useState<number | null>(null);
   const [identificationProfileShare, setIdentificationProfileShare] = useState(0.5);
@@ -895,7 +898,11 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   const activeSla = selectedSession ? computeSlaInfo(selectedSession) : null;
   const minChatWidth = historyOpen ? 200 : 260;
-  const fixedLayoutWidth = leftWidth + 12;
+  const conversationListWidth = conversationListCollapsed ? 40 : leftWidth;
+  const fixedLayoutWidth = conversationListWidth + 12;
+  const conversationListToggleLabel = conversationListCollapsed
+    ? 'Mở danh sách phiên chat'
+    : 'Thu gọn danh sách phiên chat';
   const defaultTicketChatWidth = `max(220px, calc((100% - ${fixedLayoutWidth}px) / 7 * 2))`;
   const defaultIdentificationWidth = historyOpen
     ? `max(${2 * minChatWidth + 6}px, calc((100% - ${fixedLayoutWidth + 6}px) / 3 * 2 + 6px))`
@@ -1061,12 +1068,13 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       <div className="flex-1 min-h-0 flex overflow-x-auto overflow-y-hidden">
         {/* LEFT PANE: CONVERSATION LIST */}
         <aside
-          style={{ width: `${leftWidth}px` }}
+          aria-label="Danh sách phiên chat"
+          style={{ width: conversationListWidth }}
           className="shrink-0 flex flex-col bg-white h-full overflow-hidden"
         >
           {/* Search */}
-          <div className="px-3 pt-3 pb-2 flex items-center gap-1.5 relative shrink-0">
-            <div className="relative flex-1">
+          <div className={`flex shrink-0 items-center gap-1.5 pb-2 pt-3 ${conversationListCollapsed ? 'justify-center px-1.5' : 'px-3'}`}>
+            <div className={conversationListCollapsed ? 'hidden' : 'relative min-w-0 flex-1'}>
               <Search
                 size={13.5}
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -1089,10 +1097,22 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </button>
               )}
             </div>
+            <button
+              type="button"
+              aria-label={conversationListToggleLabel}
+              aria-expanded={!conversationListCollapsed}
+              title={conversationListToggleLabel}
+              onClick={() => setConversationListCollapsed((collapsed) => !collapsed)}
+              className="grid size-7 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-[#EDF3F6] hover:text-[#173240] focus-visible:outline-2 focus-visible:outline-[#D45B27]"
+            >
+              {conversationListCollapsed
+                ? <PanelLeftOpen size={16} aria-hidden="true" />
+                : <PanelLeftClose size={16} aria-hidden="true" />}
+            </button>
           </div>
 
           {/* Channel Filter Tabs — Icon-only with Unread Message Counts (STT 30, 39) */}
-          <div className="px-3 py-2 border-b border-[#E8EEF3] flex items-center gap-1.5 shrink-0 bg-[#F9FBFC]">
+          <div className={conversationListCollapsed ? 'hidden' : 'px-3 py-2 border-b border-[#E8EEF3] flex items-center gap-1.5 shrink-0 bg-[#F9FBFC]'}>
             <button
               type="button"
               onClick={() => setChannelFilter('all')}
@@ -1142,7 +1162,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
           </div>
 
           {/* Scrollable Conversation Groups */}
-          <div className="flex-1 overflow-y-auto sidebar-scroll">
+          <div className={conversationListCollapsed ? 'hidden' : 'flex-1 overflow-y-auto sidebar-scroll'}>
             {/* 1. MỚI (General Queue) */}
             {visibleNew.length > 0 && (
               <div className="px-3 pt-2.5 pb-2 space-y-2 border-b border-[#EEF2F6]">
@@ -1404,17 +1424,21 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
         </aside>
 
         {/* DRAG HANDLE: LEFT <-> CENTER */}
-        <div
-          onMouseDown={(e) => startResize('left', e)}
-          onDoubleClick={() => setLeftWidth(348)}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Kéo để thay đổi độ rộng danh sách hội thoại"
-          title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
-          className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
-        >
-          <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
-        </div>
+        {conversationListCollapsed ? (
+          <div aria-hidden="true" className="w-1.5 shrink-0 bg-[#E6ECF1]" />
+        ) : (
+          <div
+            onMouseDown={(e) => startResize('left', e)}
+            onDoubleClick={() => setLeftWidth(348)}
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Kéo để thay đổi độ rộng danh sách hội thoại"
+            title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại)"
+            className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
+          >
+            <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
+          </div>
+        )}
 
         {/* CENTER PANE: FIXED VERTICAL CHAT WORKSPACE (Always intact, even when Ticket Workspace is open) */}
         <section
@@ -1820,7 +1844,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               label="Đổi độ rộng giữa khung chat và định danh khách hàng"
               side="right"
               onResize={(width, availableWidth) => {
-                const maxWidth = Math.max(620, availableWidth - leftWidth - minChatWidth - 6);
+                const maxWidth = Math.max(620, availableWidth - conversationListWidth - minChatWidth - 6);
                 setIdentificationWidth(Math.min(maxWidth, Math.max(historyOpen ? 340 : minChatWidth, width)));
               }}
               onReset={() => setIdentificationWidth(null)}
