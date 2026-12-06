@@ -110,6 +110,8 @@ export interface ChatSessionRecord {
   botSource: 'Chatbot Digibank' | 'Bot FPT → CSM' | 'Bot Digiweb';
   priority: SessionPriority;
   lifecycleStatus: SessionLifecycleStatus;
+  assignedAgent?: string;
+  inviteExpiresAt?: number;
   completionOutcome?: CompletionOutcome;
   completedByAgent?: string;
   startedAt: string;
@@ -134,8 +136,6 @@ export interface ChatSessionRecord {
   inviteType?: 'new' | 'transfer';
   transferFrom?: string;
   handoverNote?: string;
-  inviteTotalSec?: number;
-  inviteRemainingSec?: number;
   /** Interaction metadata */
   workcode?: string;
   interactionNote?: string;
@@ -149,6 +149,8 @@ export interface QuickReplyTemplate {
   category: string;
   content: string;
 }
+
+export type ChatRole = 'agent' | 'sup';
 
 export const MAX_CONCURRENT_SESSIONS = 10;
 
@@ -691,6 +693,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'normal',
     lifecycleStatus: 'assigned',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:46',
     lastMessageTime: '14:47',
     lastMessagePreview: 'Mình muốn nâng hạng thẻ tín dụng lên Platinum',
@@ -714,8 +717,6 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     customerWaitSec: 52,
     durationSec: 88,
     inviteType: 'new',
-    inviteTotalSec: 30,
-    inviteRemainingSec: 18,
     workcode: 'Yêu cầu nâng hạng thẻ tín dụng',
     messages: [
       {
@@ -759,6 +760,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'urgent',
     lifecycleStatus: 'assigned',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:41',
     lastMessageTime: '14:46',
     lastMessagePreview: 'Em cần hủy lệnh chuyển tiền định kỳ hôm nay',
@@ -785,8 +787,6 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     transferFrom: 'NGUYỄN THU PHƯƠNG',
     handoverNote:
       'KH cần hủy lệnh định kỳ trước giờ cắt sổ 15:00, em không có quyền nghiệp vụ này. Đã xác thực SĐT.',
-    inviteTotalSec: 30,
-    inviteRemainingSec: 22,
     workcode: 'Hủy lệnh chuyển tiền định kỳ',
     messages: [
       {
@@ -838,6 +838,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'urgent',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:39',
     lastMessageTime: '14:45',
     lastMessagePreview: 'Mã giao dịch là FT250909-8827 ạ, STK 19034452819011',
@@ -962,6 +963,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Chatbot Digibank',
     priority: 'urgent',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:40',
     lastMessageTime: '14:46',
     lastMessagePreview: 'App báo trừ tiền 2 lần ở nước ngoài, khóa thẻ giúp em gấp!',
@@ -1041,6 +1043,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'normal',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:22',
     lastMessageTime: '14:49',
     lastMessagePreview: 'Em ơi chị vừa nhận được SMS OTP rồi, bước tiếp theo làm sao ạ?',
@@ -1275,6 +1278,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot Digiweb',
     priority: 'urgent',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:44',
     lastMessageTime: '14:47',
     lastMessagePreview: 'Mình chuyển nhầm số tài khoản, nhờ hỗ trợ giữ lệnh ngay!',
@@ -1334,6 +1338,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Chatbot Digibank',
     priority: 'normal',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'thuphuong',
     startedAt: '14:42',
     lastMessageTime: '14:46',
     lastMessagePreview: 'Smart OTP không nhận được mã kích hoạt mới',
@@ -1385,6 +1390,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'normal',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:38',
     lastMessageTime: '14:45',
     lastMessagePreview: 'Cho em hỏi biểu phí rút tiền mặt thẻ tín dụng JCB',
@@ -1436,6 +1442,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'normal',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'thuphuong',
     startedAt: '14:35',
     lastMessageTime: '14:44',
     lastMessagePreview: 'Em muốn đăng ký gói tài khoản số đẹp miễn phí quản lý',
@@ -1511,6 +1518,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot Digiweb',
     priority: 'normal',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:33',
     lastMessageTime: '14:43',
     lastMessagePreview: 'Cần cấp lại giấy xác nhận số dư để xin visa du học',
@@ -1554,6 +1562,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Chatbot Digibank',
     priority: 'urgent',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:41',
     lastMessageTime: '14:46',
     lastMessagePreview: 'Thanh toán hóa đơn điện bị trừ tiền nhưng EVN báo chưa gạch nợ',
@@ -1605,6 +1614,7 @@ export const EXTRA_LOAD_TEST_SESSIONS: ChatSessionRecord[] = [
     botSource: 'Bot FPT → CSM',
     priority: 'normal',
     lifecycleStatus: 'accepted',
+    assignedAgent: 'ba.tuann',
     startedAt: '14:30',
     lastMessageTime: '14:41',
     lastMessagePreview: 'Nhờ kiểm tra điểm thưởng VCB Loyalty tháng này',

@@ -14,8 +14,6 @@ import {
   Search,
   Send,
   Smile,
-  Ticket,
-  UserCheck,
   X,
 } from 'lucide-react';
 import {
@@ -38,7 +36,12 @@ import { ChatCustomerIdentification } from './ChatCustomerIdentification';
 import { ChatTicketPanel } from './ChatTicketPanel';
 import { HorizontalPaneResizeHandle } from './HorizontalPaneResizeHandle';
 
+import type { ChatRole } from '../data/chatSessionsData';
+import type { AgentPresence } from '../data/mockDashboardData';
+
 interface ChatSessionsWorkspaceProps {
+  role: ChatRole;
+  agentStatus: AgentPresence;
   onNotify?: (msg: string) => void;
 }
 
@@ -46,6 +49,10 @@ type ModalMode = 'update' | 'ticket' | 'transfer' | 'assist' | null;
 
 const QUICK_EMOJIS = ['😊', '👍', '🙏', '✅', '📄', '💳', '⏳', '🎉'];
 const TRANSFER_REASON_LIMIT = 500;
+const CURRENT_AGENT = 'ba.tuann';
+const INVITE_TIMEOUT_SECONDS = 5 * 60;
+
+const WELCOME_MESSAGE = 'Xin chào anh/chị! Em đã tiếp nhận cuộc trò chuyện và sẽ hỗ trợ anh/chị ngay ạ.';
 
 function formatMmSs(totalSec: number): string {
   const safe = Math.max(0, Math.abs(Math.floor(totalSec)));
@@ -210,13 +217,21 @@ function QuickReplyPicker({ focusSearch, onSelect, onDismiss }: {
 }
 
 export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
+  role,
+  agentStatus,
   onNotify,
 }) => {
   const [sessions, setSessions] = useState<ChatSessionRecord[]>(() => [
     ...INITIAL_CHAT_SESSIONS,
-    // One unread demo conversation per channel, leaving room for the queued sessions.
     ...EXTRA_LOAD_TEST_SESSIONS.slice(0, 4),
-  ]);
+  ].map((session) => session.lifecycleStatus === 'assigned'
+    ? { ...session, inviteExpiresAt: Date.now() + INVITE_TIMEOUT_SECONDS * 1000 }
+    : session));
+  const [assignmentSessionId, setAssignmentSessionId] = useState<string | null>(null);
+  const [assignmentAgent, setAssignmentAgent] = useState('');
+  const assignmentDialogRef = useRef<HTMLDialogElement>(null);
+  const [showAllSessions, setShowAllSessions] = useState(false);
+  const [now, setNow] = useState(Date.now);
   const [selectedId, setSelectedId] = useState<string>('chat-act-2');
   const [channelFilter, setChannelFilter] = useState<'all' | ChatChannelType>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -311,6 +326,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   // Single centralized 1-second timer for SLA countdown & duration across all open sessions
   useEffect(() => {
     const timer = window.setInterval(() => {
+      const tick = Date.now();
+      setNow(tick);
       setSessions((prev) =>
         prev.map((s) => {
           if (s.lifecycleStatus === 'accepted') {
@@ -321,13 +338,16 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
             };
           }
           if (s.lifecycleStatus === 'assigned') {
-            const nextRem = (s.inviteRemainingSec ?? 20) - 1;
-            return {
-              ...s,
-              customerWaitSec: s.customerWaitSec + 1,
-              inviteRemainingSec:
-                nextRem <= 0 ? s.inviteTotalSec ?? 30 : nextRem,
-            };
+            if (tick >= (s.inviteExpiresAt ?? 0)) {
+              return {
+                ...s,
+                lifecycleStatus: 'new',
+                assignedAgent: undefined,
+                inviteExpiresAt: undefined,
+                customerWaitSec: s.customerWaitSec + 1,
+              };
+            }
+            return { ...s, customerWaitSec: s.customerWaitSec + 1 };
           }
           if (s.lifecycleStatus === 'new') {
             return {
@@ -343,10 +363,61 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   }, []);
 
   const listedSessions = useMemo(
-    () => sessions.filter((session) => session.lifecycleStatus !== 'new'),
-    [sessions]
+    () => showAllSessions ? sessions : sessions.filter((session) =>
+      session.assignedAgent === CURRENT_AGENT &&
+      (session.lifecycleStatus === 'accepted' ||
+        (session.lifecycleStatus === 'assigned' && (session.inviteExpiresAt ?? 0) > now))
+    ),
+    [sessions, showAllSessions, now]
   );
   const selectedSession = listedSessions.find((session) => session.id === selectedId) ?? listedSessions[0] ?? null;
+
+  const assignmentSession = role === 'sup' && showAllSessions
+    ? sessions.find((session) => session.id === assignmentSessionId && session.lifecycleStatus === 'new')
+    : undefined;
+  const assignmentOpen = Boolean(assignmentSession);
+
+  useEffect(() => {
+    const dialog = assignmentDialogRef.current;
+    if (assignmentOpen && dialog && !dialog.open) dialog.showModal();
+    if (!assignmentOpen && dialog?.open) dialog.close();
+  }, [assignmentOpen]);
+
+  const availableAgents = assignmentOpen ? [
+    { username: CURRENT_AGENT, name: 'ba.tuann', ready: agentStatus === 'ready' },
+    ...TRANSFER_TARGETS.filter(({ role: targetRole }) => targetRole === 'Agent')
+      .map(({ username, name }) => ({ username, name, ready: true })),
+  ].filter(({ ready }) => ready).map((agent) => {
+    const ownedSessions = sessions.filter(({ assignedAgent }) => assignedAgent === agent.username);
+    const active = ownedSessions.filter(({ lifecycleStatus }) => lifecycleStatus === 'accepted').length;
+    const pending = ownedSessions.filter(({ lifecycleStatus, inviteExpiresAt }) =>
+      lifecycleStatus === 'assigned' && (inviteExpiresAt ?? 0) > now
+    ).length;
+    return { ...agent, active, hasCapacity: active + pending < MAX_CONCURRENT_SESSIONS };
+  }).filter(({ hasCapacity }) => hasCapacity) : [];
+
+  const confirmAssignment = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const agent = availableAgents.find(({ username }) => username === assignmentAgent);
+    if (!assignmentSession || !agent) return;
+
+    const inviteExpiresAt = Date.now() + INVITE_TIMEOUT_SECONDS * 1000;
+    setSessions((previous) => previous.map((session) =>
+      session.id === assignmentSession.id && session.lifecycleStatus === 'new'
+        ? {
+            ...session,
+            lifecycleStatus: 'assigned',
+            assignedAgent: agent.username,
+            inviteType: 'new',
+            transferFrom: undefined,
+            handoverNote: undefined,
+            inviteExpiresAt,
+          }
+        : session
+    ));
+    setAssignmentSessionId(null);
+    onNotify?.(`Đã phân công phiên chat cho ${agent.name}.`);
+  };
 
   const activeCustomer = useMemo(() => {
     if (!selectedSession) return null;
@@ -360,9 +431,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const currentDraftText = selectedSession
     ? draftsBySession[selectedSession.id] ?? ''
     : '';
-  const canSendMessage =
-    selectedSession?.lifecycleStatus === 'accepted' ||
-    selectedSession?.lifecycleStatus === 'completed';
+  const canSendMessage = selectedSession?.lifecycleStatus === 'completed' ||
+    (!showAllSessions && selectedSession?.lifecycleStatus === 'accepted');
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -415,6 +485,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     });
   }, [listedSessions, matchesFilters]);
 
+  const visibleQueued = visibleSessions.filter((session) => session.lifecycleStatus === 'new');
+
   const visibleAssigned = useMemo(
     () => visibleSessions.filter((s) => s.lifecycleStatus === 'assigned'),
     [visibleSessions]
@@ -439,6 +511,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     if (id !== selectedId) {
       changeHistoryVisibility(false);
       setIdentificationWidth(null);
+      setTicketWorkspaceOpen(false);
+      setPendingAttachment(null);
     }
     setSelectedId(id);
   };
@@ -447,6 +521,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     selectSession(id);
     closeTemplatePicker();
     setEmojiPickerOpen(false);
+    if (showAllSessions) return;
     setSessions((prev) =>
       prev.map((s) => (s.id === id ? { ...s, unreadCount: 0 } : s))
     );
@@ -455,8 +530,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   // Accept an assigned session.
   const handleAcceptSession = (id: string) => {
     const target = sessions.find((s) => s.id === id);
-    if (!target) return;
-    const acceptedCount = sessions.filter((session) => session.lifecycleStatus === 'accepted').length;
+    if (showAllSessions || target?.lifecycleStatus !== 'assigned' ||
+        target.assignedAgent !== CURRENT_AGENT || (target.inviteExpiresAt ?? 0) <= Date.now()) return;
+    const acceptedCount = sessions.filter((session) => session.lifecycleStatus === 'accepted' && session.assignedAgent === CURRENT_AGENT).length;
     if (acceptedCount >= MAX_CONCURRENT_SESSIONS) {
       onNotify?.(
         `Đã đạt giới hạn tối đa ${MAX_CONCURRENT_SESSIONS}/${MAX_CONCURRENT_SESSIONS} phiên đang xử lý đồng thời.`
@@ -464,23 +540,36 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       return;
     }
     const nowHm = getNowHm();
+    const messageId = Date.now();
     setSessions((prev) =>
       prev.map((s) =>
-        s.id === id
+        s.id === id && s.lifecycleStatus === 'assigned'
           ? {
               ...s,
               lifecycleStatus: 'accepted',
               unreadCount: 0,
-              inviteRemainingSec: undefined,
+              inviteExpiresAt: undefined,
+              lastMessageTime: nowHm,
+              lastMessagePreview: WELCOME_MESSAGE,
+              subStatusText: 'Đã phản hồi · chờ KH xác nhận',
+              customerWaitSec: 0,
               messages: [
                 ...s.messages,
                 {
-                  id: `m-acc-${Date.now()}`,
+                  id: `m-acc-${messageId}`,
                   sender: 'routing',
                   time: nowHm,
                   text: `Agent ba.tuann đã tiếp nhận phiên từ ${
                     s.transferFrom ? s.transferFrom : `hàng đợi ${s.queueName}`
                   } · Đã đồng bộ toàn bộ lịch sử Bot`,
+                },
+                {
+                  id: `m-welcome-${messageId}`,
+                  sender: 'agent',
+                  senderLabel: 'ba.tuann',
+                  roleTag: 'AGENT',
+                  time: nowHm,
+                  text: WELCOME_MESSAGE,
                 },
               ],
             }
@@ -492,34 +581,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
       target.linkedCustomers.find((c) => c.id === target.activeCustomerId)?.name ??
       target.linkedCustomers[0]?.name;
     onNotify?.(`Đã tiếp nhận phiên của ${activeName}.`);
-  };
-
-  // Decline assigned -> return to Mới (general queue)
-  const handleDeclineAssigned = (id: string) => {
-    const target = sessions.find((s) => s.id === id);
-    if (!target) return;
-    const nowHm = getNowHm();
-    setSessions((prev) =>
-      prev.map((s) =>
-        s.id === id
-          ? {
-              ...s,
-              lifecycleStatus: 'new',
-              inviteRemainingSec: undefined,
-              messages: [
-                ...s.messages,
-                {
-                  id: `m-dec-${Date.now()}`,
-                  sender: 'routing',
-                  time: nowHm,
-                  text: 'Agent ba.tuann từ chối nhận · Phiên quay về hàng đợi chung (Trạng thái Mới)',
-                },
-              ],
-            }
-          : s
-      )
-    );
-    onNotify?.(`Đã trả phiên ${target.interactionCode} về hàng đợi chung.`);
   };
 
   // Draft change (in-memory per session, STT 35)
@@ -719,6 +780,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     } else if (modalMode === 'transfer') {
       const reason = transferReason.trim();
       if (selectedSession.lifecycleStatus !== 'accepted' || !transferRecipient || !reason) return;
+      const inviteExpiresAt = Date.now() + INVITE_TIMEOUT_SECONDS * 1000;
 
       setSessions((prev) =>
         prev.map((s) =>
@@ -729,8 +791,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 transferFrom: 'ba.tuann',
                 handoverNote: reason,
                 inviteType: 'transfer',
-                inviteTotalSec: 30,
-                inviteRemainingSec: 25,
+                assignedAgent: transferRecipient.username,
+                inviteExpiresAt,
                 messages: [
                   ...s.messages,
                   {
@@ -966,7 +1028,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     const rowCustomer =
       chat.linkedCustomers.find((c) => c.id === chat.activeCustomerId) ??
       chat.linkedCustomers[0];
-    const draft = draftsBySession[chat.id]?.trim();
+    const draft = showAllSessions ? undefined : draftsBySession[chat.id]?.trim();
     const sla = computeSlaInfo(chat);
 
     const hasUnread = chat.unreadCount > 0;
@@ -1043,7 +1105,15 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
           )}
 
           {/* Color-coded SLA countdown (STT 38) */}
-          {chat.lifecycleStatus !== 'completed' && chat.customerWaitSec > 0 && (
+          {chat.lifecycleStatus === 'new' && (
+            <div className="mt-1.5 text-right font-mono text-[10.5px] text-slate-600">
+              Chờ {formatMmSs(chat.customerWaitSec)}
+            </div>
+          )}
+          {showAllSessions && chat.lifecycleStatus === 'accepted' && (
+            <p className="mt-1 text-[11px] text-slate-500">Agent: {chat.assignedAgent}</p>
+          )}
+          {chat.lifecycleStatus === 'accepted' && chat.customerWaitSec > 0 && (
             <div className="mt-1.5 flex items-center justify-end">
               <span
                 className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded border font-mono tabular-nums font-bold text-[10.5px] shrink-0 ${sla.badgeClass}`}
@@ -1158,8 +1228,58 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
             )}
           </div>
 
+          {!conversationListCollapsed && (
+            <label className="flex shrink-0 cursor-pointer items-center justify-between gap-2 border-b border-[#E8EEF3] px-3 py-2 text-[12px] font-medium text-slate-700">
+              Xem tất cả
+              <input
+                type="checkbox"
+                role="switch"
+                checked={showAllSessions}
+                onChange={(event) => {
+                  setShowAllSessions(event.target.checked);
+                  setTicketWorkspaceOpen(false);
+                  setModalMode(null);
+                  setPendingAttachment(null);
+                  closeTemplatePicker();
+                  setEmojiPickerOpen(false);
+                  changeHistoryVisibility(false);
+                }}
+                className="peer sr-only"
+              />
+              <span aria-hidden="true" className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-[#D45B27] peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-slate-700 peer-focus-visible:ring-offset-2" />
+            </label>
+          )}
+
           {/* Scrollable Conversation Groups */}
           <div className={conversationListCollapsed ? 'hidden' : 'flex-1 overflow-y-auto sidebar-scroll'}>
+            {showAllSessions && (
+              <div className="border-b border-[#E8EEF3] py-2">
+                <div className="px-3 pb-1.5 text-[10.5px] font-bold uppercase text-slate-500">
+                  Hàng đợi chung ({visibleQueued.length})
+                </div>
+                {visibleQueued.length ? visibleQueued.map((session) => (
+                  <div key={session.id} className="border-b border-[#F1F5F7] last:border-b-0">
+                    {renderSessionRow(session)}
+                    {role === 'sup' && (
+                      <div className="flex justify-end px-3 pb-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAssignmentAgent('');
+                            setAssignmentSessionId(session.id);
+                          }}
+                          className="h-6 rounded bg-[#D45B27] px-2.5 text-[11.5px] font-semibold text-white hover:bg-[#BC4C1D]"
+                        >
+                          Phân công
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )) : (
+                  <p className="px-3 py-2 text-[12px] text-slate-500">Không có phiên chờ phân phối.</p>
+                )}
+              </div>
+            )}
             {/* ĐÃ PHÂN CÔNG (Mời nhận) */}
             {visibleAssigned.length > 0 && (
               <div className="px-3 pt-2.5 pb-2 space-y-2 border-b border-[#E8EEF3]">
@@ -1177,9 +1297,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   const selectedBorder = isTransfer ? 'border-violet-600' : 'border-[#D45B27]';
                   const background = isTransfer ? 'bg-violet-50' : isSelected ? 'bg-[#FFF9F6]' : 'bg-white';
                   const hoverBorder = isTransfer ? 'hover:border-violet-600' : 'hover:border-[#D45B27]';
-                  const rem = inv.inviteRemainingSec ?? 20;
-                  const tot = inv.inviteTotalSec ?? 30;
-                  const pct = Math.max(4, Math.round((rem / tot) * 100));
+                  const remainingSeconds = Math.ceil(((inv.inviteExpiresAt ?? now) - now) / 1000);
+                  const rem = Math.min(INVITE_TIMEOUT_SECONDS, Math.max(0, remainingSeconds));
+                  const pct = (rem / INVITE_TIMEOUT_SECONDS) * 100;
                   return (
                     <div
                       key={inv.id}
@@ -1187,7 +1307,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                       role="button"
                       tabIndex={0}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
                           e.preventDefault();
                           handleSelectSession(inv.id);
                         }
@@ -1215,6 +1335,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                               {cust?.name}
                             </span>
                           </div>
+                          {showAllSessions && (
+                            <p className="mt-0.5 text-[11px] text-slate-500">Agent: {inv.assignedAgent}</p>
+                          )}
                           {isTransfer && (
                             <div className="flex items-center gap-1 text-[10.5px] font-semibold uppercase text-violet-800">
                               <ArrowLeftRight size={12} className="shrink-0" aria-hidden="true" />
@@ -1249,28 +1372,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                           <span className="text-[10.5px] font-mono tabular-nums font-semibold text-[#C8501F]">
                             Còn {formatMmSs(rem)} để nhận
                           </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeclineAssigned(inv.id);
-                            }}
-                            className="h-6 px-2 rounded border border-[#DCE4EB] bg-white text-[11.5px] font-medium text-slate-600 hover:bg-slate-50"
-                          >
-                            Từ chối
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleAcceptSession(inv.id);
-                            }}
-                            className="h-6 px-2.5 rounded bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[11.5px] font-semibold"
-                          >
-                            Nhận
-                          </button>
                         </div>
                       </div>
                     </div>
@@ -1339,10 +1440,6 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                               {chat.lastMessageTime}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11.5px] text-slate-500 truncate">
-                            {chat.completionOutcome || 'Hoàn thành'} ·{' '}
-                            {chat.completedByAgent || 'Agent'}
-                          </p>
                           <div className="mt-0.5 text-[10.5px] font-mono text-slate-400 truncate">
                             SenderID: {chat.senderId}
                           </div>
@@ -1437,30 +1534,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Action Toolbar (3 core actions on a single line) */}
-              <div className="px-4 py-2 border-b border-[#E2E8EE] bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
+              {/* Session actions */}
+              {!showAllSessions && <div className="px-4 py-2 border-b border-[#E2E8EE] bg-white flex flex-wrap items-center justify-between gap-2 shrink-0">
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (ticketWorkspaceOpen) {
-                        setTicketWorkspaceOpen(false);
-                      } else {
-                        openTicketWorkspace(null);
-                      }
-                    }}
-                    className={`h-7 px-2.5 rounded-md border text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                      ticketWorkspaceOpen
-                        ? 'border-[#D45B27] bg-[#FFF5F0] text-[#C8501F]'
-                        : 'border-[#DCE4EB] bg-white hover:bg-[#F6F8FA] text-slate-700'
-                    }`}
-                  >
-                    <Ticket
-                      size={13}
-                      className={ticketWorkspaceOpen ? 'text-[#D45B27]' : 'text-slate-500'}
-                    />
-                    <span>{ticketWorkspaceOpen ? 'Đang mở ticket' : 'Tạo ticket'}</span>
-                  </button>
                   <button
                     type="button"
                     onClick={() => openModal('transfer')}
@@ -1481,26 +1557,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     <CheckCircle2 size={13.5} />
                     <span>Kết thúc phiên</span>
                   </button>
-                ) : selectedSession.lifecycleStatus === 'assigned' ? (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleDeclineAssigned(selectedSession.id)}
-                      className="h-7 px-2.5 rounded-md border border-[#DCE4EB] text-[12px] font-medium text-slate-600 hover:bg-slate-50"
-                    >
-                      Từ chối
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAcceptSession(selectedSession.id)}
-                      className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold inline-flex items-center gap-1.5"
-                    >
-                      <UserCheck size={13.5} />
-                      <span>Tiếp nhận</span>
-                    </button>
-                  </div>
                 ) : null}
-              </div>
+              </div>}
 
               {/* Message Timeline (Full Bot History with Roles) */}
               <div className="flex-1 overflow-y-auto sidebar-scroll px-5 py-4 bg-white space-y-4">
@@ -1586,162 +1644,164 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               </div>
 
               {/* Bottom Composer with Automatic Per-Session Draft Memory (STT 35) */}
-              <div className="@container relative shrink-0 border-t border-[#E5E9F2] bg-white px-4 py-3">
-                {emojiPickerOpen && (
-                  <div className="absolute bottom-full left-4 z-30 mb-2 flex max-w-[calc(100%-32px)] flex-wrap items-center gap-1 rounded-lg border border-[#DCE4EB] bg-white p-1.5 shadow-lg">
-                    {QUICK_EMOJIS.map((em) => (
-                      <button
-                        key={em}
-                        type="button"
-                        onClick={() => {
-                          handleDraftChange(currentDraftText + em);
-                          setEmojiPickerOpen(false);
-                          textareaRef.current?.focus();
-                        }}
-                        className="w-7 h-7 rounded hover:bg-slate-100 text-[15px] flex items-center justify-center"
-                      >
-                        {em}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {canSendMessage ? (
-                  <div className="rounded-xl border border-[#DCE4EB] bg-white focus-within:border-[#1A2D3B] transition-colors">
-                    {pendingAttachment && (
-                      <div className="px-3 pt-2 flex items-center gap-2">
-                        <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-[#CBD8E3] bg-[#EDF3F6] px-2 py-0.5 text-[11.5px] font-medium text-[#173240]">
-                          <Paperclip size={11.5} className="shrink-0" />
-                          <span className="truncate" title={pendingAttachment}>{pendingAttachment}</span>
-                          <button
-                            type="button"
-                            onClick={() => setPendingAttachment(null)}
-                            className="shrink-0 text-slate-400 hover:text-slate-700"
-                          >
-                            <X size={11.5} />
-                          </button>
-                        </span>
-                      </div>
-                    )}
-
-                    <textarea
-                      ref={textareaRef}
-                      rows={2}
-                      value={currentDraftText}
-                      onChange={(e) => handleDraftChange(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape' && templatePickerSource) {
-                          e.preventDefault();
-                          closeTemplatePicker();
-                        } else if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault();
-                          handleSendMessage();
-                        }
-                      }}
-                      placeholder="Nhập nội dung trả lời..."
-                      className="w-full resize-none px-3.5 pt-2.5 pb-1 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
-                    />
-
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-1">
-                      <div className="flex flex-wrap items-center gap-1">
-                        <div
-                          className="relative shrink-0"
-                          onKeyDown={(event) => {
-                            if (event.key === 'Escape' && templatePickerSource) {
-                              event.preventDefault();
-                              closeTemplatePicker();
-                              event.currentTarget.querySelector('button')?.focus();
-                            }
-                          }}
-                        >
-                          <button
-                            type="button"
-                            aria-label="Mẫu trả lời"
-                            aria-expanded={templatePickerSource !== null}
-                            aria-haspopup="dialog"
-                            title="Mẫu trả lời"
-                            onClick={() => {
-                              setTemplatePickerSource((source) => source ? null : 'button');
-                              setEmojiPickerOpen(false);
-                            }}
-                            className={`inline-flex size-7 items-center justify-center rounded-md transition-colors ${
-                              templatePickerSource ? 'bg-[#EDF3F6] text-[#173240]' : 'text-slate-600 hover:bg-slate-100'
-                            }`}
-                          >
-                            <MessageSquareText size={14} aria-hidden="true" />
-                          </button>
-                          {templatePickerSource && (
-                            <QuickReplyPicker
-                              focusSearch={templatePickerSource === 'button'}
-                              onSelect={handleInsertTemplate}
-                              onDismiss={closeTemplatePicker}
-                            />
-                          )}
-                        </div>
+              {(canSendMessage || !showAllSessions) && (
+                <div className="@container relative shrink-0 border-t border-[#E5E9F2] bg-white px-4 py-3">
+                  {emojiPickerOpen && (
+                    <div className="absolute bottom-full left-4 z-30 mb-2 flex max-w-[calc(100%-32px)] flex-wrap items-center gap-1 rounded-lg border border-[#DCE4EB] bg-white p-1.5 shadow-lg">
+                      {QUICK_EMOJIS.map((em) => (
                         <button
+                          key={em}
                           type="button"
                           onClick={() => {
-                            setPendingAttachment('Bien_lai_tra_soat_VCB.pdf');
-                            onNotify?.('Đã đính kèm tệp Bien_lai_tra_soat_VCB.pdf.');
+                            handleDraftChange(currentDraftText + em);
+                            setEmojiPickerOpen(false);
+                            textareaRef.current?.focus();
                           }}
-                          className="h-7 w-7 rounded-md text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center"
-                          title="Đính kèm tệp"
+                          className="w-7 h-7 rounded hover:bg-slate-100 text-[15px] flex items-center justify-center"
                         >
-                          <Paperclip size={14} />
+                          {em}
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEmojiPickerOpen((p) => !p);
-                            closeTemplatePicker();
-                          }}
-                          className="h-7 w-7 rounded-md text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center"
-                          title="Biểu tượng cảm xúc"
-                        >
-                          <Smile size={14} />
-                        </button>
-                      </div>
+                      ))}
+                    </div>
+                  )}
 
-                      <div className="ml-auto flex items-center gap-2.5">
-                        {currentDraftText.trim().length > 0 && (
-                          <span className="text-[11px] font-medium text-[#D45B27] hidden sm:inline">
-                            Đã lưu nháp tạm
+                  {canSendMessage ? (
+                    <div className="rounded-xl border border-[#DCE4EB] bg-white focus-within:border-[#1A2D3B] transition-colors">
+                      {pendingAttachment && (
+                        <div className="px-3 pt-2 flex items-center gap-2">
+                          <span className="inline-flex min-w-0 items-center gap-1.5 rounded border border-[#CBD8E3] bg-[#EDF3F6] px-2 py-0.5 text-[11.5px] font-medium text-[#173240]">
+                            <Paperclip size={11.5} className="shrink-0" />
+                            <span className="truncate" title={pendingAttachment}>{pendingAttachment}</span>
+                            <button
+                              type="button"
+                              onClick={() => setPendingAttachment(null)}
+                              className="shrink-0 text-slate-400 hover:text-slate-700"
+                            >
+                              <X size={11.5} />
+                            </button>
                           </span>
-                        )}
-                        <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                          {currentDraftText.length}/1000
-                        </span>
-                        <button
-                          type="button"
-                          onClick={handleSendMessage}
-                          disabled={!currentDraftText.trim() && !pendingAttachment}
-                          className={`h-7 w-8 shrink-0 rounded-md inline-flex items-center justify-center transition-colors ${
-                            currentDraftText.trim() || pendingAttachment
-                              ? 'bg-[#D45B27] hover:bg-[#BC4C1D] text-white'
-                              : 'bg-[#F2C3AE] text-white cursor-not-allowed'
-                          }`}
-                          title="Gửi tin nhắn (Enter)"
-                        >
-                          <Send size={13.5} />
-                        </button>
+                        </div>
+                      )}
+
+                      <textarea
+                        ref={textareaRef}
+                        rows={2}
+                        value={currentDraftText}
+                        onChange={(e) => handleDraftChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape' && templatePickerSource) {
+                            e.preventDefault();
+                            closeTemplatePicker();
+                          } else if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSendMessage();
+                          }
+                        }}
+                        placeholder="Nhập nội dung trả lời..."
+                        className="w-full resize-none px-3.5 pt-2.5 pb-1 text-[13px] text-slate-800 placeholder:text-slate-400 focus:outline-none bg-transparent"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 px-3 pb-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-1">
+                          <div
+                            className="relative shrink-0"
+                            onKeyDown={(event) => {
+                              if (event.key === 'Escape' && templatePickerSource) {
+                                event.preventDefault();
+                                closeTemplatePicker();
+                                event.currentTarget.querySelector('button')?.focus();
+                              }
+                            }}
+                          >
+                            <button
+                              type="button"
+                              aria-label="Mẫu trả lời"
+                              aria-expanded={templatePickerSource !== null}
+                              aria-haspopup="dialog"
+                              title="Mẫu trả lời"
+                              onClick={() => {
+                                setTemplatePickerSource((source) => source ? null : 'button');
+                                setEmojiPickerOpen(false);
+                              }}
+                              className={`inline-flex size-7 items-center justify-center rounded-md transition-colors ${
+                                templatePickerSource ? 'bg-[#EDF3F6] text-[#173240]' : 'text-slate-600 hover:bg-slate-100'
+                              }`}
+                            >
+                              <MessageSquareText size={14} aria-hidden="true" />
+                            </button>
+                            {templatePickerSource && (
+                              <QuickReplyPicker
+                                focusSearch={templatePickerSource === 'button'}
+                                onSelect={handleInsertTemplate}
+                                onDismiss={closeTemplatePicker}
+                              />
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPendingAttachment('Bien_lai_tra_soat_VCB.pdf');
+                              onNotify?.('Đã đính kèm tệp Bien_lai_tra_soat_VCB.pdf.');
+                            }}
+                            className="h-7 w-7 rounded-md text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center"
+                            title="Đính kèm tệp"
+                          >
+                            <Paperclip size={14} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEmojiPickerOpen((p) => !p);
+                              closeTemplatePicker();
+                            }}
+                            className="h-7 w-7 rounded-md text-slate-500 hover:bg-slate-100 inline-flex items-center justify-center"
+                            title="Biểu tượng cảm xúc"
+                          >
+                            <Smile size={14} />
+                          </button>
+                        </div>
+
+                        <div className="ml-auto flex items-center gap-2.5">
+                          {currentDraftText.trim().length > 0 && (
+                            <span className="text-[11px] font-medium text-[#D45B27] hidden sm:inline">
+                              Đã lưu nháp tạm
+                            </span>
+                          )}
+                          <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                            {currentDraftText.length}/1000
+                          </span>
+                          <button
+                            type="button"
+                            onClick={handleSendMessage}
+                            disabled={!currentDraftText.trim() && !pendingAttachment}
+                            className={`h-7 w-8 shrink-0 rounded-md inline-flex items-center justify-center transition-colors ${
+                              currentDraftText.trim() || pendingAttachment
+                                ? 'bg-[#D45B27] hover:bg-[#BC4C1D] text-white'
+                                : 'bg-[#F2C3AE] text-white cursor-not-allowed'
+                            }`}
+                            title="Gửi tin nhắn (Enter)"
+                          >
+                            <Send size={13.5} />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-[#E2E8EE] bg-[#F7F9FB] px-4 py-2.5 flex items-center justify-between gap-3">
-                    <span className="text-[12px] text-slate-600">
-                      Nhấn “Tiếp nhận” để mở khóa khung soạn thảo và phản hồi khách hàng.
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleAcceptSession(selectedSession.id)}
-                      className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold whitespace-nowrap"
-                    >
-                      Tiếp nhận ngay
-                    </button>
-                  </div>
-                )}
-              </div>
+                  ) : (
+                    <div className="rounded-xl border border-[#E2E8EE] bg-[#F7F9FB] px-4 py-2.5 flex items-center justify-between gap-3">
+                      <span className="text-[12px] text-slate-600">
+                        Nhấn “Tiếp nhận ngay” để mở khóa khung soạn thảo và phản hồi khách hàng.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleAcceptSession(selectedSession.id)}
+                        className="h-7 px-3 rounded-md bg-[#D45B27] hover:bg-[#BC4C1D] text-white text-[12px] font-semibold whitespace-nowrap"
+                      >
+                        Tiếp nhận ngay
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-slate-400 gap-2">
@@ -1775,9 +1835,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               onHistoryVisibilityChange={changeHistoryVisibility}
               profileShare={identificationProfileShare}
               onResizeProfile={setIdentificationProfileShare}
-              onSelectCustomer={selectLinkedCustomer}
-              onCreateGuest={createGuestCustomer}
-              onOpenTicket={openCustomerTicket}
+              onSelectCustomer={showAllSessions ? undefined : selectLinkedCustomer}
+              onCreateGuest={showAllSessions ? undefined : createGuestCustomer}
+              onOpenTicket={showAllSessions ? undefined : openCustomerTicket}
             />
           </>
         )}
@@ -1816,6 +1876,50 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
           </>
         )}
       </div>
+
+      <dialog
+        ref={assignmentDialogRef}
+        aria-labelledby="assign-chat-title"
+        onClose={() => setAssignmentSessionId(null)}
+        className="m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-[460px] overflow-auto rounded-xl bg-white p-0 text-[#152836] shadow-xl backdrop:bg-slate-900/35"
+      >
+        {assignmentSession && (
+          <form onSubmit={confirmAssignment}>
+            <div className="border-b border-[#E8EEF3] bg-[#F9FBFC] px-5 py-3">
+              <h2 id="assign-chat-title" className="text-sm font-bold">Phân công phiên chat</h2>
+              <p className="mt-1 text-xs text-slate-600">{assignmentSession.linkedCustomers[0]?.name}</p>
+            </div>
+            <fieldset className="px-5 py-4">
+              <legend className="sr-only">Chọn Agent khả dụng</legend>
+              <div className="grid grid-cols-[1fr_auto] gap-3 px-3 pb-2 text-xs font-semibold text-slate-600">
+                <span>Agent khả dụng</span>
+                <span>Capacity</span>
+              </div>
+              {availableAgents.length ? availableAgents.map((agent) => (
+                <label key={agent.username} className="flex cursor-pointer items-center gap-3 border-t border-[#E8EEF3] px-3 py-2.5 hover:bg-slate-50">
+                  <input
+                    type="radio"
+                    name="assignment-agent"
+                    value={agent.username}
+                    checked={assignmentAgent === agent.username}
+                    onChange={() => setAssignmentAgent(agent.username)}
+                    className="accent-[#D45B27]"
+                  />
+                  <span className="min-w-0 flex-1 text-xs">
+                    <span className="block font-semibold">{agent.name}</span>
+                    {agent.username !== agent.name && <span className="text-slate-500">{agent.username}</span>}
+                  </span>
+                  <span className="font-mono text-xs tabular-nums">{agent.active} / {MAX_CONCURRENT_SESSIONS}</span>
+                </label>
+              )) : <p className="px-3 py-3 text-xs text-slate-600">Hiện không có Agent khả dụng.</p>}
+            </fieldset>
+            <div className="flex justify-end gap-2 border-t border-[#E8EEF3] px-5 py-3 text-xs">
+              <button type="button" onClick={() => assignmentDialogRef.current?.close()} className="rounded border border-[#DCE4EB] px-3 py-1.5 hover:bg-slate-50">Hủy</button>
+              <button type="submit" disabled={!availableAgents.some(({ username }) => username === assignmentAgent)} className="rounded bg-[#D45B27] px-3 py-1.5 font-semibold text-white hover:bg-[#BC4C1D] disabled:opacity-50">Phân công</button>
+            </div>
+          </form>
+        )}
+      </dialog>
 
       {modalMode === 'transfer' ? (
         <div

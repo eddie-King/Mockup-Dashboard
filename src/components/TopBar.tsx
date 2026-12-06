@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import type { ChatRole } from '../data/chatSessionsData';
 import { AgentPresence } from '../data/mockDashboardData';
 
 interface TopBarProps {
   title: string;
+  role: ChatRole;
+  onRoleChange: (role: ChatRole) => void;
   agentStatus: AgentPresence;
   agentReason: string;
   onChangeAgentStatus: (status: AgentPresence, reason: string) => void;
@@ -48,6 +51,8 @@ const STATUS_OPTIONS: {
 
 export const TopBar: React.FC<TopBarProps> = ({
   title,
+  role,
+  onRoleChange,
   agentStatus,
   agentReason,
   onChangeAgentStatus,
@@ -116,10 +121,20 @@ export const TopBar: React.FC<TopBarProps> = ({
               ba.tuann
             </div>
             <div className="text-[10px] font-medium text-slate-300 whitespace-nowrap">
-              Supervisor · Ca 1
+              {role === 'sup' ? 'Supervisor' : 'Agent'} · Ca 1
             </div>
           </div>
         </div>
+
+        <select
+          aria-label="Vai trò"
+          value={role}
+          onChange={(event) => onRoleChange(event.target.value === 'sup' ? 'sup' : 'agent')}
+          className="h-[34px] rounded-md border border-[#2C5366] bg-[#1E3E4E] px-2 text-[12px] font-semibold text-white"
+        >
+          <option value="agent">Agent</option>
+          <option value="sup">SUP</option>
+        </select>
 
         {/* Status Selector */}
         <div className="relative" ref={statusRef}>

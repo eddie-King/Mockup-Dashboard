@@ -20,9 +20,9 @@ interface ChatCustomerIdentificationProps {
   onHistoryVisibilityChange: (open: boolean) => void;
   profileShare: number;
   onResizeProfile: (share: number) => void;
-  onSelectCustomer: (id: string) => void;
-  onCreateGuest: () => void;
-  onOpenTicket: (code: string) => void;
+  onSelectCustomer?: (id: string) => void;
+  onCreateGuest?: () => void;
+  onOpenTicket?: (code: string) => void;
 }
 
 const columnClass = 'px-2 py-2 text-left font-semibold';
@@ -116,9 +116,9 @@ export function ChatCustomerIdentification({
             <button type="button" aria-label="Tìm hồ sơ khách hàng" aria-expanded={showSearch} onClick={() => { setShowSearch(!showSearch); if (showSearch) resetSearch(); }} className="grid size-6 place-items-center rounded bg-[#F76522] text-white hover:bg-[#C84312]">
               <Search size={14} aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => { resetSearch(); setHistoryProfileId(undefined); onCreateGuest(); }} className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded bg-[#F76522] px-2 text-[11px] font-semibold uppercase text-white hover:bg-[#C84312]">
+            {onCreateGuest && <button type="button" onClick={() => { resetSearch(); setHistoryProfileId(undefined); onCreateGuest(); }} className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded bg-[#F76522] px-2 text-[11px] font-semibold uppercase text-white hover:bg-[#C84312]">
               <Plus size={13} aria-hidden="true" /> Tạo KHVL
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -191,7 +191,7 @@ export function ChatCustomerIdentification({
                   >
                     <td className="px-1 py-2">
                       <div className="flex items-center gap-1">
-                        <button type="button" aria-label={`Chọn hồ sơ ${profile.name}`} onClick={() => onSelectCustomer(profile.id)} className="grid size-6 place-items-center rounded bg-[#F76522] text-white hover:bg-[#C84312]"><FileText size={14} aria-hidden="true" /></button>
+                        {onSelectCustomer && <button type="button" aria-label={`Chọn hồ sơ ${profile.name}`} onClick={() => onSelectCustomer(profile.id)} className="grid size-6 place-items-center rounded bg-[#F76522] text-white hover:bg-[#C84312]"><FileText size={14} aria-hidden="true" /></button>}
                         <button type="button" aria-label={`Xem lịch sử ${profile.name}`} aria-pressed={isSelected} className="grid size-6 place-items-center rounded bg-[#F99B35] text-white hover:bg-[#DA7715] aria-pressed:ring-2 aria-pressed:ring-[#B85E14]"><Clock3 size={14} aria-hidden="true" /></button>
                       </div>
                     </td>
@@ -200,7 +200,7 @@ export function ChatCustomerIdentification({
                       <button
                         type="button"
                         aria-pressed={isSelected}
-                        onClick={() => onSelectCustomer(profile.id)}
+                        onClick={() => onSelectCustomer?.(profile.id)}
                         className="text-left hover:underline"
                       >
                         {profile.name}

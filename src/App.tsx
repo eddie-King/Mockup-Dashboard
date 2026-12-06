@@ -3,11 +3,13 @@ import { CheckCircle2 } from 'lucide-react';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
+import type { ChatRole } from './data/chatSessionsData';
 import type { AgentPresence } from './data/mockDashboardData';
 
 const chatSessionsLabel = 'Quản lý phiên chat';
 
 export default function App() {
+  const [role, setRole] = useState<ChatRole>('sup');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [agentStatus, setAgentStatus] = useState<AgentPresence>('not-ready');
   const [agentReason, setAgentReason] = useState('Chưa sẵn sàng · Giám sát ca trực');
@@ -32,6 +34,8 @@ export default function App() {
       <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           title={chatSessionsLabel}
+          role={role}
+          onRoleChange={setRole}
           agentStatus={agentStatus}
           agentReason={agentReason}
           onChangeAgentStatus={(status, reason) => {
@@ -50,7 +54,7 @@ export default function App() {
         />
 
         <main id="chat-sessions" className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
-          <ChatSessionsWorkspace onNotify={showToast} />
+          <ChatSessionsWorkspace role={role} agentStatus={agentStatus} onNotify={showToast} />
         </main>
       </div>
 
