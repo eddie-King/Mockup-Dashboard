@@ -337,19 +337,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
               customerWaitSec: s.customerWaitSec > 0 ? s.customerWaitSec + 1 : 0,
             };
           }
-          if (s.lifecycleStatus === 'assigned') {
-            if (tick >= (s.inviteExpiresAt ?? 0)) {
-              return {
-                ...s,
-                lifecycleStatus: 'new',
-                assignedAgent: undefined,
-                inviteExpiresAt: undefined,
-                customerWaitSec: s.customerWaitSec + 1,
-              };
-            }
-            return { ...s, customerWaitSec: s.customerWaitSec + 1 };
-          }
-          if (s.lifecycleStatus === 'new') {
+          if (s.lifecycleStatus === 'assigned' || s.lifecycleStatus === 'new') {
             return {
               ...s,
               customerWaitSec: s.customerWaitSec + 1,
@@ -365,10 +353,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const listedSessions = useMemo(
     () => showAllSessions ? sessions : sessions.filter((session) =>
       session.assignedAgent === CURRENT_AGENT &&
-      (session.lifecycleStatus === 'accepted' ||
-        (session.lifecycleStatus === 'assigned' && (session.inviteExpiresAt ?? 0) > now))
+      (session.lifecycleStatus === 'accepted' || session.lifecycleStatus === 'assigned')
     ),
-    [sessions, showAllSessions, now]
+    [sessions, showAllSessions]
   );
   const selectedSession = listedSessions.find((session) => session.id === selectedId) ?? listedSessions[0] ?? null;
 
@@ -390,9 +377,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   ].filter(({ ready }) => ready).map((agent) => {
     const ownedSessions = sessions.filter(({ assignedAgent }) => assignedAgent === agent.username);
     const active = ownedSessions.filter(({ lifecycleStatus }) => lifecycleStatus === 'accepted').length;
-    const pending = ownedSessions.filter(({ lifecycleStatus, inviteExpiresAt }) =>
-      lifecycleStatus === 'assigned' && (inviteExpiresAt ?? 0) > now
-    ).length;
+    const pending = ownedSessions.filter(({ lifecycleStatus }) => lifecycleStatus === 'assigned').length;
     return { ...agent, active, hasCapacity: active + pending < MAX_CONCURRENT_SESSIONS };
   }).filter(({ hasCapacity }) => hasCapacity) : [];
 
@@ -531,7 +516,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const handleAcceptSession = (id: string) => {
     const target = sessions.find((s) => s.id === id);
     if (showAllSessions || target?.lifecycleStatus !== 'assigned' ||
-        target.assignedAgent !== CURRENT_AGENT || (target.inviteExpiresAt ?? 0) <= Date.now()) return;
+        target.assignedAgent !== CURRENT_AGENT) return;
     const acceptedCount = sessions.filter((session) => session.lifecycleStatus === 'accepted' && session.assignedAgent === CURRENT_AGENT).length;
     if (acceptedCount >= MAX_CONCURRENT_SESSIONS) {
       onNotify?.(
@@ -1297,7 +1282,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   const selectedBorder = isTransfer ? 'border-violet-600' : 'border-[#D45B27]';
                   const background = isTransfer ? 'bg-violet-50' : isSelected ? 'bg-[#FFF9F6]' : 'bg-white';
                   const hoverBorder = isTransfer ? 'hover:border-violet-600' : 'hover:border-[#D45B27]';
-                  const remainingSeconds = Math.ceil(((inv.inviteExpiresAt ?? now) - now) / 1000);
+                  const remainingMs = (inv.inviteExpiresAt ?? now) - now;
+                  const isOverdue = remainingMs <= 0;
+                  const remainingSeconds = Math.ceil(remainingMs / 1000);
                   const rem = Math.min(INVITE_TIMEOUT_SECONDS, Math.max(0, remainingSeconds));
                   const pct = (rem / INVITE_TIMEOUT_SECONDS) * 100;
                   return (
@@ -1363,14 +1350,16 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
                       <div className="mt-2 pt-2 border-t border-[#E8EEF3] flex items-center justify-between gap-2">
                         <div className="min-w-0 flex-1">
-                          <div className="h-1 w-full bg-slate-200 rounded-full overflow-hidden mb-1">
+                          <div className={`mb-1 h-1 w-full overflow-hidden rounded-full ${isOverdue ? 'bg-red-100' : 'bg-slate-200'}`}>
                             <div
                               className="h-full bg-[#D45B27] transition-[width] duration-500"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
-                          <span className="text-[10.5px] font-mono tabular-nums font-semibold text-[#C8501F]">
-                            Còn {formatMmSs(rem)} để nhận
+                          <span className={`font-mono text-[10.5px] font-semibold tabular-nums ${isOverdue ? 'text-red-600' : 'text-[#C8501F]'}`}>
+                            {isOverdue
+                              ? `Quá hạn ${remainingSeconds < 0 ? '-' : ''}${formatMmSs(remainingSeconds)}`
+                              : `Còn ${formatMmSs(rem)} để nhận`}
                           </span>
                         </div>
                       </div>
