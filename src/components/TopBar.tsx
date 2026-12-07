@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { AlignLeft, Check, ChevronDown } from 'lucide-react';
 import type { ChatRole } from '../data/chatSessionsData';
 import { AgentPresence } from '../data/mockDashboardData';
+import { Sidebar } from './Sidebar';
 
 interface TopBarProps {
   title: string;
@@ -58,6 +59,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   onChangeAgentStatus,
 }) => {
   const [statusOpen, setStatusOpen] = useState(false);
+  const navigationRef = useRef<HTMLDivElement>(null);
+  const hideNavigation = () => navigationRef.current?.hidePopover();
   const statusRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -98,6 +101,26 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <header className="h-[52px] bg-[#16313E] border-b border-[#234556] px-5 flex items-center justify-between gap-6 shrink-0 text-white">
       <div className="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          popoverTarget="main-navigation"
+          aria-label="Menu điều hướng"
+          title="Menu điều hướng"
+          className="shrink-0 rounded-md p-1.5 text-slate-200 hover:bg-[#234556] focus-visible:outline-2 focus-visible:outline-[#D45B27]"
+        >
+          <AlignLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+        <div
+          id="main-navigation"
+          ref={navigationRef}
+          popover="auto"
+          onPointerLeave={(event) => {
+            if (event.pointerType === 'mouse') hideNavigation();
+          }}
+          className="fixed inset-auto top-[46px] left-3 m-0 w-[246px] max-w-[calc(100vw-1.5rem)] rounded-lg border border-[#DFE6EC] bg-white shadow-lg"
+        >
+          <Sidebar label={title} onNavigate={hideNavigation} />
+        </div>
         <div className="inline-flex shrink-0 items-center gap-1.5">
           <span className="inline-flex h-7 items-center rounded-md bg-[#DF5D27] px-2 text-[11.5px] font-extrabold text-white shadow-xs">
             CSM

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
-import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
 import type { ChatRole } from './data/chatSessionsData';
@@ -10,7 +9,6 @@ const chatSessionsLabel = 'Quản lý phiên chat';
 
 export default function App() {
   const [role, setRole] = useState<ChatRole>('sup');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [agentStatus, setAgentStatus] = useState<AgentPresence>('not-ready');
   const [agentReason, setAgentReason] = useState('Chưa sẵn sàng · Giám sát ca trực');
   const [toast, setToast] = useState<string | null>(null);
@@ -25,12 +23,6 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#EFF3F6] text-[#152836]">
-      <Sidebar
-        label={chatSessionsLabel}
-        collapsed={sidebarCollapsed}
-        onToggleCollapse={() => setSidebarCollapsed((collapsed) => !collapsed)}
-      />
-
       <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           title={chatSessionsLabel}

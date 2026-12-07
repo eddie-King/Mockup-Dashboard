@@ -49,6 +49,7 @@ type ModalMode = 'update' | 'ticket' | 'transfer' | 'assist' | null;
 
 const QUICK_EMOJIS = ['😊', '👍', '🙏', '✅', '📄', '💳', '⏳', '🎉'];
 const TRANSFER_REASON_LIMIT = 500;
+const CHAT_MESSAGE_LIMIT = 2000;
 const CURRENT_AGENT = 'ba.tuann';
 const INVITE_TIMEOUT_SECONDS = 5 * 60;
 
@@ -570,7 +571,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   // Draft change (in-memory per session, STT 35)
   const handleDraftChange = (val: string) => {
-    if (!selectedSession || val.length > 1000) return;
+    if (!selectedSession || val.length > CHAT_MESSAGE_LIMIT) return;
     setDraftsBySession((prev) => ({
       ...prev,
       [selectedSession.id]: val,
@@ -590,7 +591,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
         ...prev,
         [selectedSession.id]: (cleaned ? `${cleaned} ${content}` : content).slice(
           0,
-          1000
+          CHAT_MESSAGE_LIMIT
         ),
       };
     });
@@ -940,7 +941,10 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     onNotify?.(`Đã cập nhật thông tin khách hàng ${patch.name || activeCustomer.name}.`);
   };
 
-  const activeSla = selectedSession ? computeSlaInfo(selectedSession) : null;
+  const activeSla = selectedSession &&
+    (selectedSession.lifecycleStatus === 'accepted' || selectedSession.lifecycleStatus === 'completed')
+    ? computeSlaInfo(selectedSession)
+    : null;
   const minChatWidth = historyOpen ? 200 : 260;
   const conversationListWidth = conversationListCollapsed ? 40 : leftWidth;
   const fixedLayoutWidth = conversationListWidth + 12;
@@ -1466,7 +1470,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
             : { minWidth: minChatWidth }}
           className={`${ticketWorkspaceOpen ? 'shrink-0' : 'flex-1 basis-0'} flex flex-col h-full bg-white overflow-hidden`}
         >
-          {selectedSession && activeCustomer && activeSla ? (
+          {selectedSession && activeCustomer ? (
             <>
               {/* Top Session Header */}
               <div className="px-4 py-2.5 border-b border-[#E2E8EE] flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white">
@@ -1511,16 +1515,18 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                   </div>
                 </div>
 
-                <div className="shrink-0 text-right">
-                  <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase whitespace-nowrap">
-                    THỜI GIAN PHẢN HỒI · {activeSla.label.replace(/ SLA$/, '')}
+                {activeSla && (
+                  <div className="shrink-0 text-right">
+                    <div className="text-[10px] font-bold tracking-wider text-slate-400 uppercase whitespace-nowrap">
+                      THỜI GIAN PHẢN HỒI · {activeSla.label.replace(/ SLA$/, '')}
+                    </div>
+                    <div
+                      className={`text-[16px] font-bold font-mono tabular-nums leading-tight ${activeSla.headerTextClass}`}
+                    >
+                      {activeSla.timerText}
+                    </div>
                   </div>
-                  <div
-                    className={`text-[16px] font-bold font-mono tabular-nums leading-tight ${activeSla.headerTextClass}`}
-                  >
-                    {activeSla.timerText}
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Session actions */}
@@ -1676,6 +1682,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                         ref={textareaRef}
                         rows={2}
                         value={currentDraftText}
+                        maxLength={CHAT_MESSAGE_LIMIT}
                         onChange={(e) => handleDraftChange(e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Escape' && templatePickerSource) {
@@ -1757,7 +1764,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                             </span>
                           )}
                           <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                            {currentDraftText.length}/1000
+                            {currentDraftText.length}/{CHAT_MESSAGE_LIMIT}
                           </span>
                           <button
                             type="button"
@@ -1894,10 +1901,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
                     onChange={() => setAssignmentAgent(agent.username)}
                     className="accent-[#D45B27]"
                   />
-                  <span className="min-w-0 flex-1 text-xs">
-                    <span className="block font-semibold">{agent.name}</span>
-                    {agent.username !== agent.name && <span className="text-slate-500">{agent.username}</span>}
-                  </span>
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold">{agent.username}</span>
                   <span className="font-mono text-xs tabular-nums">{agent.active} / {MAX_CONCURRENT_SESSIONS}</span>
                 </label>
               )) : <p className="px-3 py-3 text-xs text-slate-600">Hiện không có Agent khả dụng.</p>}
