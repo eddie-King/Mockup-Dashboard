@@ -182,8 +182,8 @@ export function EmailChannelEditor({ initialSettings, onClose, onSave }: {
           {feedback && <p role={feedback.valid ? 'status' : 'alert'} className={feedback.valid ? 'text-xs text-emerald-700' : 'text-xs text-red-700'}>{feedback.text}</p>}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-4">
-          <button type="button" className={buttonClass + ' bg-[#F3F6F8] text-[#315B76] hover:bg-[#E7EFF4]'} onClick={() => dialogRef.current?.close()}>Hủy bỏ</button>
           <button type="button" className={buttonClass + ' bg-[#247C42] text-white hover:bg-[#1B6033]'} onClick={checkConnection}><Check size={14} aria-hidden="true" /> Kiểm tra kết nối</button>
+          <button type="button" className={buttonClass + ' bg-[#F3F6F8] text-[#315B76] hover:bg-[#E7EFF4]'} onClick={() => dialogRef.current?.close()}>Hủy bỏ</button>
           <button type="submit" className={buttonClass + ' bg-[#BF4719] text-white hover:bg-[#A93D14]'}><Check size={14} aria-hidden="true" /> Lưu</button>
         </div>
       </form>
