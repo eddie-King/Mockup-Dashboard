@@ -1,11 +1,19 @@
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Settings2, SlidersHorizontal } from 'lucide-react';
+
+export const WORKSPACE_LINKS = [
+  { id: 'chat-sessions', label: 'Quản lý phiên chat', icon: MessageSquare },
+  { id: 'channel-settings', label: 'Cấu hình kênh tiếp nhận', icon: Settings2 },
+  { id: 'receiving-limits', label: 'Giới hạn tiếp nhận & Tài khoản Agent', icon: SlidersHorizontal },
+] as const;
+
+export type WorkspaceId = typeof WORKSPACE_LINKS[number]['id'];
 
 interface SidebarProps {
-  label: string;
+  activeWorkspace: WorkspaceId;
   onNavigate: () => void;
 }
 
-export function Sidebar({ label, onNavigate }: SidebarProps) {
+export function Sidebar({ activeWorkspace, onNavigate }: SidebarProps) {
   return (
     <nav aria-label="Menu điều hướng chính" className="p-2.5">
       <div className="flex items-center gap-2 px-2.5 pb-2">
@@ -46,15 +54,18 @@ export function Sidebar({ label, onNavigate }: SidebarProps) {
           CMS
         </span>
       </div>
-      <a
-        href="#chat-sessions"
-        onClick={onNavigate}
-        aria-current="page"
-        className="flex min-h-9 items-center gap-2.5 rounded-md bg-[#EDF3F6] px-2.5 py-2 text-[13px] font-semibold text-[#173240] hover:bg-[#E1EAF0] focus-visible:outline-2 focus-visible:outline-[#D45B27]"
-      >
-        <MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />
-        <span>{label}</span>
-      </a>
+      {WORKSPACE_LINKS.map(({ id, label, icon: Icon }) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          onClick={onNavigate}
+          aria-current={activeWorkspace === id ? 'page' : undefined}
+          className="flex min-h-9 items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-semibold text-[#173240] hover:bg-[#E1EAF0] focus-visible:outline-2 focus-visible:outline-[#D45B27] aria-[current=page]:bg-[#EDF3F6]"
+        >
+          <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+          <span>{label}</span>
+        </a>
+      ))}
     </nav>
   );
 }

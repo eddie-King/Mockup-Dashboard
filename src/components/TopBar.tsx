@@ -2,10 +2,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AlignLeft, Check, ChevronDown } from 'lucide-react';
 import type { ChatRole } from '../data/chatSessionsData';
 import { AgentPresence } from '../data/mockDashboardData';
-import { Sidebar } from './Sidebar';
+import { Sidebar, type WorkspaceId } from './Sidebar';
 
 interface TopBarProps {
   title: string;
+  activeWorkspace: WorkspaceId;
   role: ChatRole;
   onRoleChange: (role: ChatRole) => void;
   agentStatus: AgentPresence;
@@ -52,6 +53,7 @@ const STATUS_OPTIONS: {
 
 export const TopBar: React.FC<TopBarProps> = ({
   title,
+  activeWorkspace,
   role,
   onRoleChange,
   agentStatus,
@@ -119,7 +121,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           }}
           className="fixed inset-auto top-[46px] left-3 m-0 w-[246px] max-w-[calc(100vw-1.5rem)] rounded-lg border border-[#DFE6EC] bg-white shadow-lg"
         >
-          <Sidebar label={title} onNavigate={hideNavigation} />
+          <Sidebar activeWorkspace={activeWorkspace} onNavigate={hideNavigation} />
         </div>
         <div className="inline-flex shrink-0 items-center gap-1.5">
           <span className="inline-flex h-7 items-center rounded-md bg-[#DF5D27] px-2 text-[11.5px] font-extrabold text-white shadow-xs">

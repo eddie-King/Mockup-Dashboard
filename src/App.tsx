@@ -2,18 +2,31 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
+import { ChannelSettings } from './components/ChannelSettings';
+import { ReceivingLimits } from './components/ReceivingLimits';
+import { WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
 import type { ChatRole } from './data/chatSessionsData';
 import type { AgentPresence } from './data/mockDashboardData';
 
-const chatSessionsLabel = 'Quản lý phiên chat';
+function getWorkspace(): WorkspaceId {
+  return WORKSPACE_LINKS.find(({ id }) => window.location.hash === `#${id}`)?.id ?? 'chat-sessions';
+}
 
 export default function App() {
   const [role, setRole] = useState<ChatRole>('sup');
   const [agentStatus, setAgentStatus] = useState<AgentPresence>('not-ready');
   const [agentReason, setAgentReason] = useState('Chưa sẵn sàng · Giám sát ca trực');
   const [toast, setToast] = useState<string | null>(null);
+  const [workspace, setWorkspace] = useState(getWorkspace);
+  const workspaceTitle = WORKSPACE_LINKS.find(({ id }) => id === workspace)?.label;
 
   const showToast = useCallback((message: string) => setToast(message), []);
+
+  useEffect(() => {
+    const updateWorkspace = () => setWorkspace(getWorkspace());
+    window.addEventListener('hashchange', updateWorkspace);
+    return () => window.removeEventListener('hashchange', updateWorkspace);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -25,7 +38,8 @@ export default function App() {
     <div className="flex h-screen w-screen overflow-hidden bg-[#EFF3F6] text-[#152836]">
       <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
-          title={chatSessionsLabel}
+          title={workspaceTitle ?? WORKSPACE_LINKS[0].label}
+          activeWorkspace={workspace}
           role={role}
           onRoleChange={setRole}
           agentStatus={agentStatus}
@@ -45,9 +59,11 @@ export default function App() {
           }}
         />
 
-        <main id="chat-sessions" className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+        <main id="chat-sessions" className={workspace === 'chat-sessions' ? 'flex min-h-0 flex-1 flex-col overflow-hidden p-3' : 'hidden'}>
           <ChatSessionsWorkspace role={role} agentStatus={agentStatus} onNotify={showToast} />
         </main>
+        {workspace === 'channel-settings' && <ChannelSettings onNotify={showToast} />}
+        {workspace === 'receiving-limits' && <ReceivingLimits onNotify={showToast} />}
       </div>
 
       {toast && (
