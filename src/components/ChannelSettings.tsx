@@ -3,6 +3,7 @@ import { Check, Eye, EyeOff, Facebook, Mail, Minus, Plus, Save, Search, X } from
 import { FANPAGE_PAGES } from '../data/fanpageData';
 import { stripVietnameseAccents } from '../data/menuConfig';
 import { EmailChannelEditor, emailClassifications, initialEmailSettings, type EmailSettings } from './EmailChannelEditor';
+import { channelCancelButtonClass, channelConnectionButtonClass, channelSaveButtonClass } from './channelButtonStyles';
 
 const channelTypes = [
   { id: 'facebook', label: 'Facebook' },
@@ -66,7 +67,6 @@ const demoChannels: Channel[] = [
 ];
 
 const fieldClass = 'h-8 w-full rounded-md border border-[#C9D6E1] bg-white px-2.5 text-xs text-[#173240] focus-visible:outline-2 focus-visible:outline-[#CC511E]';
-const primaryButtonClass = 'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md bg-[#BF4719] px-3 text-xs font-semibold text-white hover:bg-[#A93D14]';
 const secondaryButtonClass = 'inline-flex h-7 items-center justify-center rounded-md border border-[#D6E0E8] bg-white px-2.5 text-xs font-semibold text-[#173240] hover:bg-[#EEF3F6]';
 
 function fillFacebookIds(channels: Channel[]): Channel[] {
@@ -245,7 +245,7 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
         <p className="text-[11px] text-[#536B7C]">Cấu hình / Kênh</p>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold tracking-tight text-[#152836]">Kết nối kênh</h2>
-          <button type="button" className={primaryButtonClass} onClick={() => openEditor(null)}>
+          <button type="button" className={channelSaveButtonClass} onClick={() => openEditor(null)}>
             <Plus size={15} aria-hidden="true" /> Kết nối kênh
           </button>
         </div>
@@ -403,14 +403,14 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-4">
             {!isEmail && (
-              <button type="submit" value="connect" className={primaryButtonClass}>
+              <button type="submit" value="connect" className={channelConnectionButtonClass}>
                 <Check size={14} aria-hidden="true" /> Kết nối Fanpage
               </button>
             )}
-            <button type="button" className={secondaryButtonClass} onClick={() => dialogRef.current?.close()}>
+            <button type="button" className={channelCancelButtonClass} onClick={() => dialogRef.current?.close()}>
               Hủy bỏ
             </button>
-            <button type="submit" value="save" className={primaryButtonClass}>
+            <button type="submit" value="save" className={channelSaveButtonClass}>
               <Save size={14} aria-hidden="true" /> Lưu
             </button>
           </div>
@@ -425,7 +425,7 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
         </p>
         <div className="mt-4 flex items-center justify-end gap-2">
           <button type="button" className={secondaryButtonClass} onClick={() => deleteDialogRef.current?.close()}>Hủy bỏ</button>
-          <button type="button" onClick={deleteChannel} className={primaryButtonClass}>
+          <button type="button" onClick={deleteChannel} className={channelSaveButtonClass}>
             Xóa cấu hình
           </button>
         </div>

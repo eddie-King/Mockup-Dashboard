@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Check, X } from 'lucide-react';
+import { channelCancelButtonClass, channelConnectionButtonClass, channelSaveButtonClass } from './channelButtonStyles';
 
 export const emailClassifications = ['Inbound', 'Outbound', 'Inbound & Outbound'] as const;
 export type EmailClassification = typeof emailClassifications[number];
@@ -39,7 +40,6 @@ const directions = [
 
 const labelClass = 'block space-y-1 text-xs font-semibold text-[#315B76]';
 const inputClass = 'h-8 w-full rounded-md border border-[#C9D6E1] bg-white px-2.5 text-xs font-normal text-[#173240] focus-visible:outline-2 focus-visible:outline-[#CC511E]';
-const buttonClass = 'inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3 text-xs font-semibold';
 
 function validateMail(settings: MailSettings) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.address.trim())) return 'Nhập địa chỉ Email hợp lệ.';
@@ -182,9 +182,9 @@ export function EmailChannelEditor({ initialSettings, onClose, onSave }: {
           {feedback && <p role={feedback.valid ? 'status' : 'alert'} className={feedback.valid ? 'text-xs text-emerald-700' : 'text-xs text-red-700'}>{feedback.text}</p>}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 px-4 pb-4">
-          <button type="button" className={buttonClass + ' bg-[#247C42] text-white hover:bg-[#1B6033]'} onClick={checkConnection}><Check size={14} aria-hidden="true" /> Kiểm tra kết nối</button>
-          <button type="button" className={buttonClass + ' bg-[#F3F6F8] text-[#315B76] hover:bg-[#E7EFF4]'} onClick={() => dialogRef.current?.close()}>Hủy bỏ</button>
-          <button type="submit" className={buttonClass + ' bg-[#BF4719] text-white hover:bg-[#A93D14]'}><Check size={14} aria-hidden="true" /> Lưu</button>
+          <button type="button" className={channelConnectionButtonClass} onClick={checkConnection}><Check size={14} aria-hidden="true" /> Kiểm tra kết nối</button>
+          <button type="button" className={channelCancelButtonClass} onClick={() => dialogRef.current?.close()}>Hủy bỏ</button>
+          <button type="submit" className={channelSaveButtonClass}><Check size={14} aria-hidden="true" /> Lưu</button>
         </div>
       </form>
     </dialog>
