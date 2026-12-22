@@ -616,7 +616,7 @@ export const INITIAL_CONTACT_HISTORY_BY_CUSTOMER: Record<
 };
 
 export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
-  // 1 NEW SESSION (Hàng đợi chung - chưa phân công)
+  // Hàng đợi chung
   {
     id: 'chat-new-1',
     interactionCode: 'IN-2611195',
@@ -679,6 +679,51 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         roleTag: 'BOT',
         time: '14:48',
         text: 'Hệ thống nhận diện yêu cầu KHẨN CẤP (Khóa tài khoản / thẻ). Đang đưa phiên vào đầu hàng đợi ưu tiên để kết nối chuyên viên ngay.',
+      },
+    ],
+  },
+
+  {
+    id: 'chat-new-capacity-demo',
+    interactionCode: 'IN-2611196',
+    senderId: 'digiweb_sid_demo_2611196',
+    channel: 'digiweb',
+    channelLabel: 'Digiweb / Web VCB',
+    botSource: 'Bot Digiweb',
+    priority: 'normal',
+    lifecycleStatus: 'new',
+    startedAt: '14:50',
+    lastMessageTime: '14:50',
+    lastMessagePreview: 'Mình cần hỗ trợ kiểm tra giao dịch chuyển khoản đang chờ xử lý.',
+    unreadCount: 1,
+    queueName: 'Hỗ trợ giao dịch',
+    initials: 'GA',
+    avatarTone: 'teal',
+    linkedCustomers: [
+      {
+        id: 'cust-ga-demo',
+        cif: '',
+        name: 'Trần Gia An',
+        phone: '',
+        email: '',
+        segment: '',
+        branch: '',
+      },
+    ],
+    activeCustomerId: 'cust-ga-demo',
+    isUnmapped: true,
+    slaLimitSec: 300,
+    customerWaitSec: 45,
+    durationSec: 45,
+    workcode: 'Tra soát chuyển khoản nhanh 24/7',
+    messages: [
+      {
+        id: 'm-new-capacity-demo-1',
+        sender: 'customer',
+        senderLabel: 'TRẦN GIA AN',
+        roleTag: 'KHÁCH HÀNG',
+        time: '14:50',
+        text: 'Mình cần hỗ trợ kiểm tra giao dịch chuyển khoản đang chờ xử lý.',
       },
     ],
   },

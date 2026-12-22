@@ -39,6 +39,7 @@ const directions = [
 ] as const;
 
 const labelClass = 'block space-y-1 text-xs font-semibold text-[#315B76]';
+const requiredMark = <span aria-hidden="true" className="text-red-700"> *</span>;
 const inputClass = 'h-8 w-full rounded-md border border-[#C9D6E1] bg-white px-2.5 text-xs font-normal text-[#173240] focus-visible:outline-2 focus-visible:outline-[#CC511E]';
 
 function validateMail(settings: MailSettings) {
@@ -121,7 +122,7 @@ export function EmailChannelEditor({ initialSettings, onClose, onSave }: {
           </button>
         </div>
         <div className="space-y-2.5 p-4">
-          <label className={labelClass}>Tên cấu hình *
+          <label className={labelClass}>Tên cấu hình{requiredMark}
             <input required className={inputClass} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
           </label>
           <label className={labelClass}>Phân loại
@@ -152,10 +153,10 @@ export function EmailChannelEditor({ initialSettings, onClose, onSave }: {
           ))}
         </div>
         <div className="space-y-2.5 p-4">
-          <label className={labelClass}>Địa chỉ Email *
+          <label className={labelClass}>Địa chỉ Email{requiredMark}
             <input required type="email" className={inputClass} value={settings.address} onChange={(event) => updateMail('address', event.target.value)} />
           </label>
-          <label className={labelClass}>Mật khẩu *
+          <label className={labelClass}>Mật khẩu{requiredMark}
             <input type="password" autoComplete="off" className={inputClass} value={passwords[direction]} onChange={(event) => {
               setPasswords({ ...passwords, [direction]: event.target.value });
               invalidateTest();
@@ -166,13 +167,13 @@ export function EmailChannelEditor({ initialSettings, onClose, onSave }: {
               <input className={inputClass} value={settings.displayName} onChange={(event) => updateMail('displayName', event.target.value)} />
             </label>
           )}
-          <label className={labelClass}>Mail Server *
+          <label className={labelClass}>Mail Server{requiredMark}
             <input required className={inputClass} value={settings.server} onChange={(event) => updateMail('server', event.target.value)} />
           </label>
-          <label className={labelClass}>Port *
+          <label className={labelClass}>Port{requiredMark}
             <input required type="number" min={1} max={65535} className={inputClass} value={settings.port} onChange={(event) => updateMail('port', event.target.value)} />
           </label>
-          <label className={labelClass}>{outbound ? 'Kiểu gửi' : 'Kiểu nhận'} *
+          <label className={labelClass}>{outbound ? 'Kiểu gửi' : 'Kiểu nhận'}{requiredMark}
             <input readOnly className={inputClass + ' read-only:bg-[#F3F6F8]'} value={outbound ? 'SMTP' : 'POP3'} />
           </label>
           <label className="flex items-center gap-2 text-xs text-[#315B76]">

@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, Pencil, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Columns3, RotateCcw } from 'lucide-react';
 import { INITIAL_AGENTS, INITIAL_MONITOR_AGENTS } from '../data/mockDashboardData';
 import { stripVietnameseAccents } from '../data/menuConfig';
 
-const defaultLimits = { acw: true, acwSeconds: '10', earlyAcw: true, chats: '5', transferSeconds: '30', conversationMinutes: '15', emails: '30' };
+const defaultLimits = { chats: '5', conversationMinutes: '15', emails: '30' };
 const limitsKey = 'csm.receiving-limits.v1';
 const accountsKey = 'csm.receiving-accounts.v1';
 const channelColumns = [
@@ -53,13 +53,13 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   );
 }
 
-function LimitField({ label, unit, value, min = 1, onChange }: {
-  label: string; unit: string; value: string; min?: number; onChange?: (value: string) => void;
+function LimitField({ label, unit, value, onChange }: {
+  label: string; unit: string; value: string; onChange?: (value: string) => void;
 }) {
   return (
     <label className="grid grid-cols-[minmax(0,1fr)_3.75rem_3.5rem] items-center gap-2 text-xs text-[#405D70]">
       <span>{label}</span>
-      <input type="number" min={min} max={9999} step={1} required readOnly={!onChange} value={value}
+      <input type="number" min={1} max={9999} step={1} required readOnly={!onChange} value={value}
         onChange={(event) => onChange?.(event.target.value)} className={input + ' w-full text-center read-only:bg-[#EEF3F6]'} />
       <span>{unit}</span>
     </label>
@@ -74,8 +74,6 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [columns, setColumns] = useState<AccountColumn[]>(optionalColumns.map(({ id }) => id));
-  const [editing, setEditing] = useState<Account | null>(null);
-  const accountDialog = useRef<HTMLDialogElement>(null);
   const matching = accounts.filter(({ username, name }) =>
     stripVietnameseAccents(username + ' ' + name).includes(stripVietnameseAccents(query.trim()))
   ).sort((a, b) => (ascending ? 1 : -1) * a.username.localeCompare(b.username, 'vi'));
@@ -105,7 +103,8 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
 
         <form className={panel} onSubmit={(event) => {
           event.preventDefault();
-          persist(limitsKey, limits, 'Đã lưu giới hạn tiếp nhận.');
+          const { chats, conversationMinutes, emails } = limits;
+          persist(limitsKey, { chats, conversationMinutes, emails }, 'Đã lưu giới hạn tiếp nhận.');
         }}>
           <div className="border-b border-[#E6EDF2] px-4 py-2.5">
             <h3 className="text-sm font-semibold">Giới hạn mặc định mỗi Agent</h3>
@@ -114,21 +113,11 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
             <section aria-label="Cuộc gọi" className="space-y-2.5 p-4">
               <h4 className="text-xs font-bold text-[#214E68]">Cuộc gọi</h4>
               <LimitField label="Cố định tại một thời điểm" unit="cuộc gọi" value="1" />
-              <div className="flex items-center justify-between gap-2 text-xs text-[#405D70]">
-                <span>Bật ACW Inbound</span>
-                <Switch label="Bật ACW Inbound" checked={limits.acw} onChange={() => setLimits({ ...limits, acw: !limits.acw })} />
-              </div>
-              <LimitField label="Thời gian ACW" unit="giây" min={0} value={limits.acwSeconds} onChange={(value) => setLimits({ ...limits, acwSeconds: value })} />
-              <label className="flex items-center gap-2 text-xs text-[#405D70]">
-                <input type="checkbox" className="accent-[#BF4719]" checked={limits.earlyAcw} onChange={(event) => setLimits({ ...limits, earlyAcw: event.target.checked })} />
-                Cho phép kết thúc ACW sớm
-              </label>
             </section>
             <section aria-label="Chat" className="space-y-2.5 p-4">
               <h4 className="text-xs font-bold text-[#214E68]">Chat</h4>
               <LimitField label="Số lượng tin nhắn đồng thời" unit="tin nhắn" value={limits.chats} onChange={(value) => setLimits({ ...limits, chats: value })} />
-              <LimitField label="Timeout transfer chat" unit="giây" value={limits.transferSeconds} onChange={(value) => setLimits({ ...limits, transferSeconds: value })} />
-              <LimitField label="Timeout Conversation" unit="phút" value={limits.conversationMinutes} onChange={(value) => setLimits({ ...limits, conversationMinutes: value })} />
+              <LimitField label="Timeout hoàn thành phiên chat" unit="phút" value={limits.conversationMinutes} onChange={(value) => setLimits({ ...limits, conversationMinutes: value })} />
             </section>
             <section aria-label="Email" className="space-y-2.5 p-4">
               <h4 className="text-xs font-bold text-[#214E68]">Email</h4>
@@ -176,7 +165,6 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
             <table className="w-full min-w-max text-xs" aria-label="Danh sách tài khoản Agent">
               <thead className="bg-[#E9F0F5] text-[#214E68]">
                 <tr>
-                  <th scope="col" className={cell}>Hành động</th>
                   <th scope="col" className={cell} aria-sort={ascending ? 'ascending' : 'descending'}>
                     <button type="button" className="flex items-center gap-2" onClick={() => { setAscending(!ascending); setPage(1); }}>
                       Tên đăng nhập {ascending ? <ArrowUp size={12} aria-hidden="true" /> : <ArrowDown size={12} aria-hidden="true" />}
@@ -188,10 +176,6 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
               <tbody className="divide-y divide-[#E5EDF3]">
                 {shown.map((account) => (
                   <tr key={account.username} className="hover:bg-[#F9FBFC]">
-                    <td className={cell}>
-                      <button type="button" className="rounded p-1 text-[#315B76] hover:bg-[#EDF3F6]" aria-label={'Chỉnh sửa ' + account.username}
-                        onClick={() => { setEditing(account); accountDialog.current?.showModal(); }}><Pencil size={13} aria-hidden="true" /></button>
-                    </td>
                     <th scope="row" className={cell + ' font-semibold'}>{account.username}</th>
                     {visibleColumns.map(({ id, label }) => (
                       <td key={id} className={cell}>
@@ -202,7 +186,7 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
                     ))}
                   </tr>
                 ))}
-                {!shown.length && <tr><td colSpan={visibleColumns.length + 2} className="p-6 text-center text-[#536B7C]">Không tìm thấy tài khoản phù hợp.</td></tr>}
+                {!shown.length && <tr><td colSpan={visibleColumns.length + 1} className="p-6 text-center text-[#536B7C]">Không tìm thấy tài khoản phù hợp.</td></tr>}
               </tbody>
             </table>
           </div>
@@ -224,29 +208,6 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
           </div>
         </section>
       </div>
-
-      <dialog ref={accountDialog} onClose={() => setEditing(null)} aria-labelledby="edit-agent-title"
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-lg bg-white shadow-xl backdrop:bg-slate-900/35">
-        {editing && <form onSubmit={(event) => { event.preventDefault(); updateAccount(editing); accountDialog.current?.close(); }}>
-          <h3 id="edit-agent-title" className="rounded-t-lg bg-[#BF4719] px-4 py-2.5 text-sm font-bold text-white">Chỉnh sửa tài khoản {editing.username}</h3>
-          <div className="space-y-3 p-4">
-            {([{ id: 'name', label: 'Họ tên' }, { id: 'ext', label: 'Số máy nhánh' }, { id: 'branch', label: 'Chi nhánh' }] as const).map(({ id, label }) => (
-              <label key={id} className="block space-y-1 text-xs font-semibold text-[#315B76]">{label}
-                <input className={input + ' w-full font-normal'} value={editing[id]} onChange={(event) => setEditing({ ...editing, [id]: event.target.value })} />
-              </label>
-            ))}
-            {channelColumns.map(({ id, label }) => (
-              <div key={id} className="flex items-center justify-between text-xs text-[#315B76]">
-                <span>{label}</span><Switch label={label} checked={editing[id]} onChange={() => setEditing({ ...editing, [id]: !editing[id] })} />
-              </div>
-            ))}
-            <div className="flex justify-end gap-2">
-              <button type="button" className="rounded-md border border-[#DCE6EF] px-3 text-xs" onClick={() => accountDialog.current?.close()}>Hủy bỏ</button>
-              <button type="submit" className={saveButton}>Áp dụng</button>
-            </div>
-          </div>
-        </form>}
-      </dialog>
     </main>
   );
 }

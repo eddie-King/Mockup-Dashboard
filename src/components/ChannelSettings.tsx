@@ -67,6 +67,7 @@ const demoChannels: Channel[] = [
 ];
 
 const fieldClass = 'h-8 w-full rounded-md border border-[#C9D6E1] bg-white px-2.5 text-xs text-[#173240] focus-visible:outline-2 focus-visible:outline-[#CC511E]';
+const requiredMark = <span aria-hidden="true" className="text-red-700"> *</span>;
 const secondaryButtonClass = 'inline-flex h-7 items-center justify-center rounded-md border border-[#D6E0E8] bg-white px-2.5 text-xs font-semibold text-[#173240] hover:bg-[#EEF3F6]';
 
 function fillFacebookIds(channels: Channel[]): Channel[] {
@@ -210,9 +211,13 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
       setFormError('Vui lòng nhập đầy đủ thông tin kênh.');
       return;
     }
-    if (connectFanpage && !appSecret.trim()) {
-      setFormError('Nhập Khóa bí mật để chạy mô phỏng kết nối Fanpage.');
+    if (!appSecret.trim()) {
+      setFormError('Nhập Khóa bí mật.');
       secretInputRef.current?.focus();
+      return;
+    }
+    if (!fanpageToken.trim()) {
+      setFormError('Nhập Token.');
       return;
     }
     if (channels.some((channel) => channel.type === 'facebook' && channel.id !== editingChannel?.id && channel.pageId === pageId)) {
@@ -306,14 +311,7 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
                       <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{channel.appId || '—'}</td>
                       <td className="whitespace-nowrap px-3 py-2.5 tabular-nums">{channel.pageId || '—'}</td>
                     </>}
-                    {isEmail && <td className="px-3 py-2.5">
-                      <select aria-label={`Phân loại cho ${channel.name}`} value={channel.classification} className={`${fieldClass} min-w-32`} onChange={(event) => {
-                        const classification = event.target.value as Classification;
-                        saveChannels(channels.map((item) => item.id === channel.id ? { ...item, classification } : item));
-                      }}>
-                        {classifications.map((value) => <option key={value}>{value}</option>)}
-                      </select>
-                    </td>}
+                    {isEmail && <td className="whitespace-nowrap px-3 py-2.5 text-[#405D70]">{channel.classification}</td>}
                     <td className="whitespace-nowrap px-3 py-2.5 tabular-nums text-[#405D70]">
                       {channel.connectionStatus === 'disconnected' || channel.connectedAt === null ? '—' : (isEmail ? dateFormat : facebookDateFormat).format(channel.connectedAt).replace(',', '')}
                     </td>
@@ -367,19 +365,19 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
           </div>
           <div className="space-y-3 p-4">
             {!isEmail && (
-              <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Page ID
+              <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Page ID{requiredMark}
                 <input type="text" inputMode="numeric" pattern="[0-9]+" required className={`${fieldClass} font-normal`} value={draft.pageId ?? ''} onChange={(event) => setDraft({ ...draft, pageId: event.target.value })} />
               </label>
             )}
-            <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Tên Fanpage
+            <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Tên Fanpage{requiredMark}
               <input type="text" required className={`${fieldClass} font-normal`} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
             </label>
             {!isEmail && (
               <>
                 <div>
-                  <label htmlFor="facebook-app-secret" className="mb-1 block text-xs font-semibold text-[#315B76]">Khóa bí mật</label>
+                  <label htmlFor="facebook-app-secret" className="mb-1 block text-xs font-semibold text-[#315B76]">Khóa bí mật{requiredMark}</label>
                   <div className="relative">
-                    <input id="facebook-app-secret" ref={secretInputRef} type={secretVisible ? 'text' : 'password'} autoComplete="off"
+                    <input id="facebook-app-secret" ref={secretInputRef} type={secretVisible ? 'text' : 'password'} autoComplete="off" required
                       className={`${fieldClass} pr-9 font-normal`} value={appSecret} onChange={(event) => setAppSecret(event.target.value)} />
                     <button type="button" aria-label={secretVisible ? 'Ẩn khóa bí mật' : 'Hiện khóa bí mật'} aria-controls="facebook-app-secret"
                       onClick={() => setSecretVisible(!secretVisible)} className="absolute inset-y-0 right-1 grid w-7 place-items-center rounded text-[#536B7C] hover:text-[#152836]">
@@ -387,14 +385,14 @@ export function ChannelSettings({ onNotify }: { onNotify: (message: string) => v
                     </button>
                   </div>
                 </div>
-                <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Khóa ứng dụng
+                <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Khóa ứng dụng{requiredMark}
                   <input type="text" inputMode="numeric" pattern="[0-9]+" required className={`${fieldClass} font-normal`} value={draft.appId ?? ''} onChange={(event) => setDraft({ ...draft, appId: event.target.value })} />
                 </label>
-                <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Token
-                  <input type="password" autoComplete="off" className={`${fieldClass} font-normal`} value={fanpageToken}
+                <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Token{requiredMark}
+                  <input type="password" autoComplete="off" required className={`${fieldClass} font-normal`} value={fanpageToken}
                     onChange={(event) => setFanpageToken(event.target.value)} />
                 </label>
-                <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Kênh
+                <label className="block space-y-1 text-xs font-semibold text-[#315B76]">Kênh{requiredMark}
                   <input type="text" defaultValue="Facebook" readOnly className={`${fieldClass} bg-[#F3F6F8] font-normal`} />
                 </label>
               </>
