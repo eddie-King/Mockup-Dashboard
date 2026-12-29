@@ -5,9 +5,10 @@ import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
 import { EmailManagement } from './components/EmailManagement';
 import { ChannelSettings } from './components/ChannelSettings';
 import { KnowledgeBaseWorkspace } from './components/KnowledgeBaseWorkspace';
+import { AdminWorkspace } from './components/AdminWorkspace';
 import { QaWorkspace } from './components/QaWorkspace';
 import { ReceivingLimits } from './components/ReceivingLimits';
-import { DASHBOARD_LINKS, OUTBOUND_LINKS, QA_LINKS, UCX_LINKS, WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
+import { ADMIN_LINKS, DASHBOARD_LINKS, OUTBOUND_LINKS, QA_LINKS, UCX_LINKS, WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
 import type { ChatRole } from './data/chatSessionsData';
 import type { AgentPresence } from './data/mockDashboardData';
 
@@ -29,6 +30,7 @@ export default function App() {
     workspaceLink && 'title' in workspaceLink ? workspaceLink.title : workspaceLink?.label;
   const outboundRoute = OUTBOUND_LINKS.find(({ id }) => id === workspace);
   const qaRoute = QA_LINKS.find(({ id }) => id === workspace);
+  const adminRoute = ADMIN_LINKS.find(({ id }) => id === workspace);
   const ucxRoute = UCX_LINKS.find(({ id }) => id === workspace);
   const dashboard = DASHBOARD_LINKS.find(({ id }) => id === workspace);
 
@@ -104,6 +106,12 @@ export default function App() {
         {qaRoute && (
           <main id="qa-workspace" className="flex min-h-0 flex-1 overflow-hidden p-3">
             <QaWorkspace section={qaRoute.section} role={role} onNotify={showToast} />
+          </main>
+        )}
+
+        {adminRoute && (
+          <main id="admin-workspace" className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+            <AdminWorkspace section={adminRoute.section} onNotify={showToast} />
           </main>
         )}
 
