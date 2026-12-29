@@ -198,7 +198,7 @@ export function Sidebar({ activeWorkspace, onNavigate }: SidebarProps) {
           >
             <span className="flex items-center gap-2.5">
               <Briefcase size={17} strokeWidth={1.75} aria-hidden="true" />
-              <span>Nghiệp vụ UCX / CRM</span>
+              <span>CSM ticket</span>
             </span>
             <ChevronDown
               size={15}
