@@ -1,7 +1,8 @@
-import { MessageSquare, Settings2, SlidersHorizontal } from 'lucide-react';
+import { Mail, MessageSquare, Settings2, SlidersHorizontal } from 'lucide-react';
 
 export const WORKSPACE_LINKS = [
   { id: 'chat-sessions', label: 'Quản lý phiên chat', icon: MessageSquare },
+  { id: 'email-management', label: 'Quản lý Email', icon: Mail },
   { id: 'channel-settings', label: 'Cấu hình kênh tiếp nhận', icon: Settings2 },
   { id: 'receiving-limits', label: 'Giới hạn tiếp nhận & Tài khoản Agent', icon: SlidersHorizontal },
 ] as const;

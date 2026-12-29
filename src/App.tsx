@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
+import { EmailManagement } from './components/EmailManagement';
 import { ChannelSettings } from './components/ChannelSettings';
 import { ReceivingLimits } from './components/ReceivingLimits';
 import { WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
@@ -61,6 +62,9 @@ export default function App() {
 
         <main id="chat-sessions" className={workspace === 'chat-sessions' ? 'flex min-h-0 flex-1 flex-col overflow-hidden p-3' : 'hidden'}>
           <ChatSessionsWorkspace role={role} agentStatus={agentStatus} onNotify={showToast} />
+        </main>
+        <main id="email-management" className={workspace === 'email-management' ? 'flex min-h-0 flex-1 overflow-hidden p-3' : 'hidden'}>
+          <EmailManagement role={role} onNotify={showToast} />
         </main>
         {workspace === 'channel-settings' && <ChannelSettings onNotify={showToast} />}
         {workspace === 'receiving-limits' && <ReceivingLimits onNotify={showToast} />}
