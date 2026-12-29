@@ -349,7 +349,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
       setPopup({
         variant: 'warning',
         title: 'Cảnh báo',
-        message: 'Vui lòng chọn ít nhất một QA.',
+        message: 'Vui lòng chọn ít nhất một QM.',
         confirmLabel: 'Vâng',
       });
       return;
@@ -525,12 +525,12 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
           <span className="h-2 w-2 rounded-full bg-[#F05A28]" />
           <span>
             {section === 'inbound'
-              ? 'QA Inbound · Tương tác & đánh giá'
+              ? 'QM Inbound · Tương tác & đánh giá'
               : section === 'outbound'
-              ? 'QA Outbound · Cuộc gọi & đánh giá'
+              ? 'QM Outbound · Cuộc gọi & đánh giá'
               : section === 'forms'
-              ? 'QA Cấu hình chung · Form chấm điểm'
-              : 'QA Cấu hình chung · Tiêu chí mẫu'}
+              ? 'QM Cấu hình chung · Form chấm điểm'
+              : 'QM Cấu hình chung · Tiêu chí mẫu'}
           </span>
         </div>
 
@@ -538,7 +538,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
           <button
             type="button"
             onClick={() => setNotifOpen((p) => !p)}
-            aria-label="Cảnh báo QA"
+            aria-label="Cảnh báo QM"
             className="relative inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#DCE4EB] bg-white text-[#173240] hover:bg-[#FAFBFD]"
           >
             <Bell size={16} />
@@ -551,7 +551,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
           {notifOpen && (
             <div className="absolute right-0 z-40 mt-2 w-[360px] overflow-hidden rounded-xl border border-[#DCE4EB] bg-white shadow-xl">
               <div className="flex items-center justify-between border-b border-[#EEF2F6] px-3.5 py-2.5 text-[12px]">
-                <span className="font-bold text-[#152836]">Cảnh báo phân hệ QA</span>
+                <span className="font-bold text-[#152836]">Cảnh báo phân hệ QM</span>
                 <button
                   type="button"
                   onClick={() =>
@@ -772,7 +772,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-[#173240]">QA chấm</label>
+                    <label className="mb-1 block font-semibold text-[#173240]">QM chấm</label>
                     <select
                       disabled={role === 'agent'}
                       value={ibQa}
@@ -934,7 +934,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
                         <th className="px-3 py-2.5 font-semibold">Điểm</th>
                         <th className="px-3 py-2.5 font-semibold">Ngày chấm</th>
                         <th className="px-3 py-2.5 font-semibold">Phản biện</th>
-                        <th className="px-3 py-2.5 font-semibold">QA chấm</th>
+                        <th className="px-3 py-2.5 font-semibold">QM chấm</th>
                         <th className="px-3 py-2.5 font-semibold">Đơn vị</th>
                         <th className="px-3 py-2.5 font-semibold">Người phân công</th>
                       </>
@@ -1164,7 +1164,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
                     </select>
                   </div>
                   <div>
-                    <label className="mb-1 block font-semibold text-[#173240]">QA chấm</label>
+                    <label className="mb-1 block font-semibold text-[#173240]">QM chấm</label>
                     <select
                       disabled={role === 'agent'}
                       value={obQa}
@@ -1322,7 +1322,7 @@ export const QaWorkspace: React.FC<QaWorkspaceProps> = ({ section, role, onNotif
                         <th className="px-3 py-2.5 font-semibold">Điểm</th>
                         <th className="px-3 py-2.5 font-semibold">Ngày chấm</th>
                         <th className="px-3 py-2.5 font-semibold">Phản biện</th>
-                        <th className="px-3 py-2.5 font-semibold">QA chấm</th>
+                        <th className="px-3 py-2.5 font-semibold">QM chấm</th>
                         <th className="px-3 py-2.5 font-semibold">Đơn vị</th>
                       </>
                     ) : (

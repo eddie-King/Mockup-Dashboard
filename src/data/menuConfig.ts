@@ -277,10 +277,10 @@ export const SIDEBAR_MENU: MenuSection[] = [
           },
           {
             id: 'common-qa-dashboard',
-            label: 'Quality Assurance',
+            label: 'Quality Management',
             icon: 'chart-box',
             description:
-              'Tổng quan và chi tiết kết quả đánh giá chất lượng (QA) theo kênh Inbound và chiến dịch Outbound.',
+              'Tổng quan và chi tiết kết quả đánh giá chất lượng (QM) theo kênh Inbound và chiến dịch Outbound.',
           },
           {
             id: 'common-wfm-dashboard',

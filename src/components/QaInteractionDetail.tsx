@@ -422,7 +422,7 @@ export const QaInteractionDetail: React.FC<QaInteractionDetailProps> = ({
     const newItem = {
       id: `d-${Date.now()}`,
       username: currentUser,
-      roleLabel: role === 'sup' ? 'LĐP' : 'QA',
+      roleLabel: role === 'sup' ? 'LĐP' : 'QM',
       createdAt: getNowTimestamp(),
       content: rebuttalInput.trim(),
     };
@@ -642,7 +642,7 @@ export const QaInteractionDetail: React.FC<QaInteractionDetailProps> = ({
                   <p className="font-semibold text-[#152836]">{interaction.evalStatus}</p>
                 </div>
                 <div>
-                  <p className="text-[11.5px] text-slate-400">QA chấm</p>
+                  <p className="text-[11.5px] text-slate-400">QM chấm</p>
                   <p className="font-semibold text-[#152836]">
                     {role === 'agent' ? '—' : interaction.qaAssignee ?? '—'}
                   </p>
@@ -1302,7 +1302,7 @@ export const QaInteractionDetail: React.FC<QaInteractionDetailProps> = ({
 
               <form onSubmit={handleSendRebuttal} className="mt-4 border-t border-[#EEF2F6] pt-3">
                 <label className="mb-1.5 block text-[12.5px] font-semibold text-[#173240]">
-                  Gửi phản biện ({role === 'sup' ? 'LĐP' : 'QA'})
+                  Gửi phản biện ({role === 'sup' ? 'LĐP' : 'QM'})
                 </label>
                 <textarea
                   rows={3}

@@ -280,7 +280,7 @@ export function AdminUsersView({ onNotify }: { onNotify: (msg: string) => void }
 
           {modalTab === 'roles' && (
             <div className="space-y-2">
-              {['Admin', 'Team Leader', 'Supervisor', 'Agent', 'QA'].map((role) => (
+              {['Admin', 'Team Leader', 'Supervisor', 'Agent', 'QM'].map((role) => (
                 <label
                   key={role}
                   className="flex cursor-pointer items-center gap-2 rounded border border-[#E1E8EE] px-3 py-2 text-[12.5px] hover:bg-[#FFF5EE]"

@@ -1,7 +1,7 @@
 export type QaInboundChannel = 'Voice' | 'Chat' | 'Email' | 'Fanpage';
 export type QaResultStatus = 'Đạt' | 'Cần cải thiện' | 'Không đạt';
 export type QaSentiment = 'Tích cực' | 'Trung tính' | 'Tiêu cực';
-export type QaOutboundState = 'Đã chấm' | 'Chờ duyệt QA' | 'Cần phúc khảo';
+export type QaOutboundState = 'Đã chấm' | 'Chờ duyệt QM' | 'Cần phúc khảo';
 
 export interface QaInboundRecord {
   id: string;
@@ -258,7 +258,7 @@ export const QA_OUTBOUND_RECORDS: QaOutboundRecord[] = [
     agent: 'Đỗ Thu Phương',
     customerPhone: '0975 *** 118',
     duration: '05:26',
-    status: 'Chờ duyệt QA',
+    status: 'Chờ duyệt QM',
     result: 'Cần cải thiện',
     callScore: 76,
   },
@@ -313,7 +313,7 @@ export const QA_OUTBOUND_RECORDS: QaOutboundRecord[] = [
     agent: 'Hoàng Minh Đức',
     customerPhone: '0902 *** 159',
     duration: '02:58',
-    status: 'Chờ duyệt QA',
+    status: 'Chờ duyệt QM',
     result: 'Đạt',
     callScore: 89,
   },

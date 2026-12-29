@@ -94,16 +94,16 @@ export const OUTBOUND_LINKS = [
 ] as const;
 
 export const QA_LINKS = [
-  { id: 'qa-inbound', label: 'QA Inbound · Tương tác & đánh giá', section: 'inbound', icon: ShieldAlert },
-  { id: 'qa-outbound', label: 'QA Outbound · Cuộc gọi & đánh giá', section: 'outbound', icon: PhoneCall },
-  { id: 'qa-forms', label: 'QA Cấu hình · Form chấm điểm', section: 'forms', icon: FileCheck2 },
-  { id: 'qa-sample-criteria', label: 'QA Cấu hình · Tiêu chí mẫu', section: 'sample-criteria', icon: ListChecks },
+  { id: 'qa-inbound', label: 'QM Inbound · Tương tác & đánh giá', section: 'inbound', icon: ShieldAlert },
+  { id: 'qa-outbound', label: 'QM Outbound · Cuộc gọi & đánh giá', section: 'outbound', icon: PhoneCall },
+  { id: 'qa-forms', label: 'QM Cấu hình · Form chấm điểm', section: 'forms', icon: FileCheck2 },
+  { id: 'qa-sample-criteria', label: 'QM Cấu hình · Tiêu chí mẫu', section: 'sample-criteria', icon: ListChecks },
 ] as const;
 
 export const DASHBOARD_LINKS = [
   { id: 'inbound-omni-dashboard', label: 'Omni Dashboard', icon: ChartNoAxesCombined },
   { id: 'common-general-dashboard', label: 'General', icon: LayoutDashboard },
-  { id: 'common-qa-dashboard', label: 'Quality Assurance', icon: ClipboardCheck },
+  { id: 'common-qa-dashboard', label: 'Quality Management', icon: ClipboardCheck },
   { id: 'common-wfm-dashboard', label: 'Workforce Management', icon: Users },
 ] as const;
 
@@ -313,10 +313,10 @@ export function Sidebar({ activeWorkspace, onNavigate }: SidebarProps) {
         })}
       </div>
 
-      {/* QA */}
-      <div role="group" aria-label="QA" className="mt-2 border-t border-[#DFE6EC] pt-2">
+      {/* QM */}
+      <div role="group" aria-label="QM" className="mt-2 border-t border-[#DFE6EC] pt-2">
         <p className="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[#536B7C]">
-          QA (Quản lý chất lượng)
+          QM (Quản lý chất lượng)
         </p>
         {QA_LINKS.map(renderLink)}
       </div>

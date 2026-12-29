@@ -651,7 +651,7 @@ export const INITIAL_ADMIN_USERS: AdminUser[] = [
     id: 'u-6',
     username: 'qa01',
     email: 'qa01@vcc.com',
-    role: 'QA',
+    role: 'QM',
     phone: '0912 567 890',
     firstName: 'Đỗ',
     middleName: 'Hải',

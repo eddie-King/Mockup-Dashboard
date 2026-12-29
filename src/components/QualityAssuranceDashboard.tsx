@@ -293,7 +293,7 @@ export const QualityAssuranceDashboard: React.FC<
     setChannel('Tất cả');
     setUnit('Tất cả');
     onRefresh?.();
-    onNotify?.('Đã làm mới dữ liệu báo cáo Quality Assurance.');
+    onNotify?.('Đã làm mới dữ liệu báo cáo Quality Management.');
   };
 
   return (

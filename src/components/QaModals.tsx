@@ -89,14 +89,14 @@ export const AssignQaModal: React.FC<{
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4">
       <div className="w-full max-w-[680px] overflow-hidden rounded-xl border border-[#DCE4EB] bg-white shadow-2xl">
         <div className="flex items-center justify-between bg-[#F05A28] px-5 py-3 text-white">
-          <h3 className="text-[14.5px] font-bold">Chọn QA nhận việc</h3>
+          <h3 className="text-[14.5px] font-bold">Chọn QM nhận việc</h3>
           <button type="button" onClick={onClose} className="rounded p-1 hover:bg-white/15">
             <X size={17} />
           </button>
         </div>
         <div className="p-5 text-[13px]">
           <p className="mb-3 text-[12.5px] text-slate-600">
-            Việc được chia cho QA đang có ít việc chưa chấm nhất.
+            Việc được chia cho QM đang có ít việc chưa chấm nhất.
           </p>
           <div className="max-h-72 overflow-y-auto rounded-lg border border-[#E2E8EE]">
             <table className="w-full border-collapse text-left text-[12.5px]">
@@ -112,7 +112,7 @@ export const AssignQaModal: React.FC<{
                       className="h-4 w-4 accent-[#F05A28]"
                     />
                   </th>
-                  <th className="px-3 py-2.5 font-semibold">QA CHẤM</th>
+                  <th className="px-3 py-2.5 font-semibold">QM CHẤM</th>
                   <th className="px-3 py-2.5 font-semibold">ĐƠN VỊ</th>
                   <th className="px-3 py-2.5 text-right font-semibold">VIỆC CHƯA CHẤM</th>
                 </tr>

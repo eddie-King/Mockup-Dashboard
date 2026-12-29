@@ -21,7 +21,7 @@ const MODULE_ROWS: Record<
       { label: 'Điểm CSAT tổng hợp', value: '4.86 / 5.0', note: '+0.14 so với tuần trước' },
       { label: 'Tỷ lệ khách phản hồi khảo sát', value: '38.4%', note: '1,092 lượt đánh giá hôm nay' },
       { label: 'Đánh giá 5 sao', value: '87.2%', note: 'Kênh VIP Care dẫn đầu 94%' },
-      { label: 'Cảnh báo đánh giá ≤ 2 sao', value: '6 lượt', note: 'Đã tự động tạo ticket QA gọi lại' },
+      { label: 'Cảnh báo đánh giá ≤ 2 sao', value: '6 lượt', note: 'Đã tự động tạo ticket QM gọi lại' },
     ],
     columns: ['Kênh tương tác', 'Số lượt khảo sát', 'Điểm CSAT', 'NPS', 'Trạng thái'],
     rows: [
