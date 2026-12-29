@@ -9,7 +9,7 @@ export interface AdminEmailTemplate {
 export interface AdminReplyTemplate {
   id: string;
   name: string;
-  channel: 'Chung' | 'Chat' | 'Email' | 'Fanpage';
+  channel: 'Chat' | 'Fanpage comment';
   content: string;
 }
 
@@ -165,6 +165,11 @@ export const ADMIN_WORKCODE_OPTIONS: readonly string[] = [
   'BGT_Giao dịch lỗi đã trừ tiền',
 ];
 
+export const ADMIN_EMAIL_TEMPLATE_VARIABLES: readonly string[] = [
+  '$Name',
+  '$Address',
+];
+
 export const ADMIN_TEMPLATE_VARIABLES: readonly string[] = [
   '$Name',
   '$CIF',
@@ -234,7 +239,7 @@ export const INITIAL_REPLY_TEMPLATES: AdminReplyTemplate[] = [
   {
     id: 'rp-3',
     name: 'Kết thúc phiên hỗ trợ',
-    channel: 'Chung',
+    channel: 'Fanpage comment',
     content:
       'Cảm ơn Quý khách đã liên hệ Vietcombank. Nếu cần hỗ trợ thêm, Quý khách vui lòng liên hệ lại qua kênh này hoặc hotline 1900 5454 13.',
   },

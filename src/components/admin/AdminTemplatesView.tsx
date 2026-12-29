@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ADMIN_EMAIL_TEMPLATE_VARIABLES,
   ADMIN_TEMPLATE_VARIABLES,
   INITIAL_EMAIL_TEMPLATES,
   INITIAL_PERSONAL_LIBRARY,
@@ -336,7 +337,7 @@ function EmailTemplateModal({
   onSave: (value: AdminEmailTemplate) => void;
 }) {
   const [form, setForm] = useState(initial);
-  const [variable, setVariable] = useState<string>(ADMIN_TEMPLATE_VARIABLES[0]);
+  const [variable, setVariable] = useState<string>(ADMIN_EMAIL_TEMPLATE_VARIABLES[0]);
 
   return (
     <AdminModal
@@ -391,7 +392,7 @@ function EmailTemplateModal({
                 onChange={(e) => setVariable(e.target.value)}
                 className="h-[32px] rounded-[5px] border border-[#CFD9E0] bg-white px-2 text-[12px]"
               >
-                {ADMIN_TEMPLATE_VARIABLES.map((v) => (
+                {ADMIN_EMAIL_TEMPLATE_VARIABLES.map((v) => (
                   <option key={v} value={v}>
                     {v}
                   </option>
@@ -503,7 +504,7 @@ function ReplyTemplateTab({ onNotify }: { onNotify: (msg: string) => void }) {
               setEditing({
                 id: `rp-${Date.now()}`,
                 name: '',
-                channel: 'Chung',
+                channel: 'Chat',
                 content: '',
               });
             }}
@@ -659,7 +660,7 @@ function ReplyTemplateTab({ onNotify }: { onNotify: (msg: string) => void }) {
                 }
                 className={ADMIN_INPUT}
               >
-                {['Chung', 'Chat', 'Email', 'Fanpage'].map((c) => (
+                {['Chat', 'Fanpage comment'].map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>

@@ -3,7 +3,14 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRi
 import { INITIAL_AGENTS, INITIAL_MONITOR_AGENTS } from '../data/mockDashboardData';
 import { stripVietnameseAccents } from '../data/menuConfig';
 
-const defaultLimits = { chats: '5', conversationMinutes: '15', emails: '30' };
+const defaultLimits = {
+  chats: '5',
+  conversationMinutes: '15',
+  chatResponseSla: '5',
+  chatWarningMinutes: '3',
+  chatOverdueMinutes: '5',
+  emails: '30',
+};
 const limitsKey = 'csm.receiving-limits.v1';
 const accountsKey = 'csm.receiving-accounts.v1';
 const channelColumns = [
@@ -103,8 +110,26 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
 
         <form className={panel} onSubmit={(event) => {
           event.preventDefault();
-          const { chats, conversationMinutes, emails } = limits;
-          persist(limitsKey, { chats, conversationMinutes, emails }, 'Đã lưu giới hạn tiếp nhận.');
+          const {
+            chats,
+            conversationMinutes,
+            chatResponseSla,
+            chatWarningMinutes,
+            chatOverdueMinutes,
+            emails,
+          } = limits;
+          persist(
+            limitsKey,
+            {
+              chats,
+              conversationMinutes,
+              chatResponseSla,
+              chatWarningMinutes,
+              chatOverdueMinutes,
+              emails,
+            },
+            'Đã lưu giới hạn tiếp nhận.'
+          );
         }}>
           <div className="border-b border-[#E6EDF2] px-4 py-2.5">
             <h3 className="text-sm font-semibold">Giới hạn mặc định mỗi Agent</h3>
@@ -118,6 +143,9 @@ export function ReceivingLimits({ onNotify }: { onNotify: (message: string) => v
               <h4 className="text-xs font-bold text-[#214E68]">Chat</h4>
               <LimitField label="Số lượng tin nhắn đồng thời" unit="tin nhắn" value={limits.chats} onChange={(value) => setLimits({ ...limits, chats: value })} />
               <LimitField label="Timeout hoàn thành phiên chat" unit="phút" value={limits.conversationMinutes} onChange={(value) => setLimits({ ...limits, conversationMinutes: value })} />
+              <LimitField label="SLA phản hồi phiên chat" unit="phút" value={limits.chatResponseSla} onChange={(value) => setLimits({ ...limits, chatResponseSla: value })} />
+              <LimitField label="Mốc sắp hết hạn phản hồi" unit="phút" value={limits.chatWarningMinutes} onChange={(value) => setLimits({ ...limits, chatWarningMinutes: value })} />
+              <LimitField label="Mốc quá hạn phản hồi" unit="phút" value={limits.chatOverdueMinutes} onChange={(value) => setLimits({ ...limits, chatOverdueMinutes: value })} />
             </section>
             <section aria-label="Email" className="space-y-2.5 p-4">
               <h4 className="text-xs font-bold text-[#214E68]">Email</h4>
