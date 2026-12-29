@@ -119,7 +119,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           onPointerLeave={(event) => {
             if (event.pointerType === 'mouse') hideNavigation();
           }}
-          className="fixed inset-auto top-[46px] left-3 m-0 w-[246px] max-w-[calc(100vw-1.5rem)] rounded-lg border border-[#DFE6EC] bg-white shadow-lg"
+          className="fixed inset-auto top-[46px] left-3 m-0 max-h-[calc(100vh-64px)] w-[272px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-[#DFE6EC] bg-white shadow-lg"
         >
           <Sidebar activeWorkspace={activeWorkspace} onNavigate={hideNavigation} />
         </div>

@@ -276,8 +276,8 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
   const [conversationListCollapsed, setConversationListCollapsed] = useState(false);
   const [chatPaneWidth, setChatPaneWidth] = useState<number | null>(null);
   const [identificationWidth, setIdentificationWidth] = useState<number | null>(null);
-  const [identificationProfileShare, setIdentificationProfileShare] = useState(0.5);
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [identificationProfileShare, setIdentificationProfileShare] = useState(0.6);
+  const [historyOpen, setHistoryOpen] = useState(true);
   const draggingHandleRef = useRef<'list' | 'chat' | null>(null);
   const dragStartXRef = useRef(0);
   const dragStartWidthRef = useRef(0);
@@ -540,9 +540,9 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
 
   const visibleSessionId = selectedSession?.id;
   useEffect(() => {
-    setHistoryOpen(false);
+    setHistoryOpen(true);
     setIdentificationWidth(null);
-    setIdentificationProfileShare(0.5);
+    setIdentificationProfileShare(0.6);
     setTicketWorkspaceOpen(false);
     setPendingAttachment(null);
     setModalMode(null);
@@ -555,7 +555,7 @@ export const ChatSessionsWorkspace: React.FC<ChatSessionsWorkspaceProps> = ({
     if (open === historyOpen) return;
     setHistoryOpen(open);
     setIdentificationWidth(null);
-    setIdentificationProfileShare(0.5);
+    setIdentificationProfileShare(0.6);
   };
 
   const handleSelectSession = (id: string) => {

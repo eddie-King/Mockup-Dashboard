@@ -4,8 +4,10 @@ import { TopBar } from './components/TopBar';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
 import { EmailManagement } from './components/EmailManagement';
 import { ChannelSettings } from './components/ChannelSettings';
+import { KnowledgeBaseWorkspace } from './components/KnowledgeBaseWorkspace';
+import { QaWorkspace } from './components/QaWorkspace';
 import { ReceivingLimits } from './components/ReceivingLimits';
-import { DASHBOARD_LINKS, WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
+import { DASHBOARD_LINKS, OUTBOUND_LINKS, QA_LINKS, UCX_LINKS, WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
 import type { ChatRole } from './data/chatSessionsData';
 import type { AgentPresence } from './data/mockDashboardData';
 
@@ -22,7 +24,12 @@ export default function App() {
   const [agentReason, setAgentReason] = useState('Chưa sẵn sàng · Giám sát ca trực');
   const [toast, setToast] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState(getWorkspace);
-  const workspaceTitle = WORKSPACE_LINKS.find(({ id }) => id === workspace)?.label;
+  const workspaceLink = WORKSPACE_LINKS.find(({ id }) => id === workspace);
+  const workspaceTitle =
+    workspaceLink && 'title' in workspaceLink ? workspaceLink.title : workspaceLink?.label;
+  const outboundRoute = OUTBOUND_LINKS.find(({ id }) => id === workspace);
+  const qaRoute = QA_LINKS.find(({ id }) => id === workspace);
+  const ucxRoute = UCX_LINKS.find(({ id }) => id === workspace);
   const dashboard = DASHBOARD_LINKS.find(({ id }) => id === workspace);
 
   const showToast = useCallback((message: string) => setToast(message), []);
@@ -70,6 +77,46 @@ export default function App() {
         <main id="email-management" className={workspace === 'email-management' ? 'flex min-h-0 flex-1 overflow-hidden p-3' : 'hidden'}>
           <EmailManagement role={role} onNotify={showToast} />
         </main>
+        {workspace === 'fanpage-comment' && (
+          <main id="fanpage-comment" className="flex min-h-0 flex-1 overflow-hidden">
+            <iframe
+              src="/fanpage-comment-v2.html"
+              title="Quản lý Fanpage Comment"
+              className="h-full w-full border-0"
+            />
+          </main>
+        )}
+        {workspace === 'knowledge-base' && (
+          <main id="knowledge-base" className="flex min-h-0 flex-1 overflow-hidden p-3">
+            <KnowledgeBaseWorkspace onNotify={showToast} />
+          </main>
+        )}
+        {outboundRoute && (
+          <main id="outbound-workspace" className="flex min-h-0 flex-1 overflow-hidden">
+            <iframe
+              key={outboundRoute.hash}
+              src={`/outbound.html#${outboundRoute.hash}`}
+              title={outboundRoute.title}
+              className="h-full w-full border-0"
+            />
+          </main>
+        )}
+        {qaRoute && (
+          <main id="qa-workspace" className="flex min-h-0 flex-1 overflow-hidden p-3">
+            <QaWorkspace section={qaRoute.section} role={role} onNotify={showToast} />
+          </main>
+        )}
+
+        {ucxRoute && (
+          <main id="ucx-workspace" className="flex min-h-0 flex-1 overflow-hidden">
+            <iframe
+              key={ucxRoute.screen}
+              src={`/ucx-inbound.html#screen=${ucxRoute.screen}`}
+              title={ucxRoute.title}
+              className="h-full w-full border-0"
+            />
+          </main>
+        )}
         {workspace === 'channel-settings' && <ChannelSettings onNotify={showToast} />}
         {workspace === 'receiving-limits' && <ReceivingLimits onNotify={showToast} />}
         {dashboard && (
