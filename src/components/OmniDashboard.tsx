@@ -36,11 +36,12 @@ import { FanpageCommentTab } from './tabs/FanpageCommentTab';
 import { TicketTab } from './tabs/TicketTab';
 import { AgentMonitorTab } from './tabs/AgentMonitorTab';
 
-export type RefreshIntervalKey = '15s' | '30s' | '1m' | '5m' | 'off';
+export type RefreshIntervalKey = '15s' | '30s' | '1m' | '5m';
 
 interface OmniDashboardProps {
   activeTab: DashboardTabId;
   onSelectTab: (tab: DashboardTabId) => void;
+  updatedAt: number;
   timeframe: TimeframeKey;
   onChangeTimeframe: (tf: TimeframeKey) => void;
   clockText: string;
@@ -142,6 +143,7 @@ const TABS: {
 export const OmniDashboard: React.FC<OmniDashboardProps> = ({
   activeTab,
   onSelectTab,
+  updatedAt,
   timeframe,
   onChangeTimeframe,
   clockText,
@@ -182,6 +184,37 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
   onOpenFanpageWorkspace,
   onNotify,
 }) => {
+  const showRefreshInTab = activeTab === 'chat' || activeTab === 'email' || activeTab === 'fanpage' || activeTab === 'ticket';
+  const refreshControl = (
+    <div className="inline-flex items-center h-[36px] rounded-lg border border-[#DCE3EE] bg-white overflow-hidden shrink-0">
+      <button
+        type="button"
+        onClick={onRefresh}
+        className="h-full px-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-r border-[#DCE3EE] inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+        title="Làm mới dữ liệu ngay"
+        aria-label="Làm mới dữ liệu"
+      >
+        <RotateCw
+          size={15}
+          className={isRefreshing ? 'animate-spin text-[#F05A28]' : ''}
+        />
+      </button>
+      <select
+        aria-label="Chu kỳ cập nhật tự động"
+        value={refreshInterval}
+        onChange={(e) =>
+          onChangeRefreshInterval(e.target.value as RefreshIntervalKey)
+        }
+        className="h-full px-2.5 bg-white text-[12.5px] font-mono font-semibold text-slate-700 focus:outline-none cursor-pointer"
+      >
+        <option value="15s">15s</option>
+        <option value="30s">30s</option>
+        <option value="1m">1m</option>
+        <option value="5m">5m</option>
+      </select>
+    </div>
+  );
+
   return (
     <div className="rounded-xl bg-white border border-[#E5E9F2] shadow-[0_1px_3px_rgba(15,23,42,0.04)] overflow-hidden">
       {/* Dashboard Top Header matching Image 1 */}
@@ -193,13 +226,13 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
           </div>
           <div className="min-w-0">
             <div className="text-[11px] font-bold tracking-[0.06em] text-[#D4511E]">
-              REALTIME CONTROL
+              {activeTab === 'email' ? 'EMAIL' : 'REALTIME CONTROL'}
             </div>
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-[20px] sm:text-[22px] font-extrabold text-[#0F172A] tracking-tight leading-snug">
                 Centralized Dashboard
               </h1>
-              <button
+              {activeTab !== 'email' && <button
                 type="button"
                 onClick={onToggleLive}
                 title={
@@ -219,43 +252,12 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
                   }`}
                 />
                 {isLive ? 'LIVE' : 'TẠM DỪNG'}
-              </button>
+              </button>}
             </div>
           </div>
         </div>
 
-        {/* Right Controls: Refresh Interval + Export */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Split Refresh Button + Interval Dropdown */}
-          <div className="inline-flex items-center h-[36px] rounded-lg border border-[#DCE3EE] bg-white overflow-hidden shrink-0">
-            <button
-              type="button"
-              onClick={onRefresh}
-              className="h-full px-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-r border-[#DCE3EE] inline-flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-              title="Làm mới dữ liệu ngay"
-              aria-label="Làm mới dữ liệu"
-            >
-              <RotateCw
-                size={15}
-                className={isRefreshing ? 'animate-spin text-[#F05A28]' : ''}
-              />
-            </button>
-            <select
-              aria-label="Chu kỳ cập nhật tự động"
-              value={refreshInterval}
-              onChange={(e) =>
-                onChangeRefreshInterval(e.target.value as RefreshIntervalKey)
-              }
-              className="h-full px-2.5 bg-white text-[12.5px] font-mono font-semibold text-slate-700 focus:outline-none cursor-pointer"
-            >
-              <option value="15s">15s</option>
-              <option value="30s">30s</option>
-              <option value="1m">1m</option>
-              <option value="5m">5m</option>
-              <option value="off">Tắt</option>
-            </select>
-          </div>
-        </div>
+        {!showRefreshInTab && activeTab !== 'voice' && refreshControl}
       </div>
 
       {/* 6 Sub-Tabs Bar matching Image 1 */}
@@ -301,16 +303,15 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
 
       {/* Active Tab Content */}
       <div className="p-6 bg-[#FAFBFD]">
-        {activeTab === 'voice' && (
-          <VoiceTab
-            isLive={isLive}
-            onRefresh={onRefresh}
-          />
-        )}
+        {activeTab === 'voice' && <VoiceTab />}
 
         {activeTab === 'chat' && (
           <ChatTab
             timeframe={timeframe}
+            onChangeTimeframe={onChangeTimeframe}
+            clockText={clockText}
+            isRefreshing={isRefreshing}
+            onRefresh={onRefresh}
             isLive={isLive}
             stats={chatStats}
             chatQueues={chatQueues}
@@ -320,30 +321,24 @@ export const OmniDashboard: React.FC<OmniDashboardProps> = ({
         )}
 
         {activeTab === 'email' && (
-          <EmailTab
-            stats={emailStats}
-            onRefresh={onRefresh}
-            onExportCsv={onExportCsv}
-            onNotify={onNotify}
-          />
+          <EmailTab />
         )}
 
         {activeTab === 'fanpage' && (
           <FanpageCommentTab
-            timeframe={timeframe}
+            updatedAt={updatedAt}
+            clockText={clockText}
+            isRefreshing={isRefreshing}
             onRefresh={onRefresh}
-            onExportCsv={onExportCsv}
             onOpenWorkspace={onOpenFanpageWorkspace}
-            onNotify={onNotify}
           />
         )}
 
         {activeTab === 'ticket' && (
           <TicketTab
-            timeframe={timeframe}
+            clockText={clockText}
+            isRefreshing={isRefreshing}
             onRefresh={onRefresh}
-            onExportCsv={onExportCsv}
-            onNotify={onNotify}
           />
         )}
 

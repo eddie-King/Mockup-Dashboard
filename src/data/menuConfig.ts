@@ -102,7 +102,7 @@ export const SIDEBAR_MENU: MenuSection[] = [
         label: 'Quản lý Ticket',
         icon: 'ticket',
         description:
-          'Không gian quản lý Ticket tập trung: thông tin chung, tra cứu toàn bộ phiếu yêu cầu, hồ sơ khách hàng và xử lý nghiệp vụ.',
+          'Không gian quản lý Ticket tập trung: thông tin chung, tra cứu toàn bộ ticket, hồ sơ khách hàng và xử lý nghiệp vụ.',
       },
       {
         id: 'inbound-requests',
@@ -110,18 +110,18 @@ export const SIDEBAR_MENU: MenuSection[] = [
         icon: 'workflow',
         dashboardTab: 'ticket',
         description:
-          'Quản lý vòng đời phiếu ghi (Ticket), luồng phê duyệt và chuyển cấp xử lý.',
+          'Quản lý vòng đời ticket, luồng phê duyệt và chuyển cấp xử lý.',
         children: [
           {
             id: 'inbound-tickets',
-            label: 'Danh sách phiếu ghi',
+            label: 'Danh sách ticket',
             icon: 'page',
             dashboardTab: 'ticket',
-            description: 'Theo dõi toàn bộ phiếu yêu cầu khách hàng theo mức độ ưu tiên.',
+            description: 'Theo dõi toàn bộ ticket của khách hàng theo mức độ ưu tiên.',
           },
           {
             id: 'inbound-escalations',
-            label: 'Phiếu chuyển cấp',
+            label: 'Ticket chuyển cấp',
             icon: 'page',
             description: 'Các yêu cầu phức tạp đã chuyển sang bộ phận Back-office xử lý.',
           },

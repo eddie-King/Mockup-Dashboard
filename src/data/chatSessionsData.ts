@@ -130,10 +130,11 @@ export interface ChatSessionRecord {
   slaLimitSec: number;
   /** Seconds elapsed since customer's last message (0 if agent already replied) */
   customerWaitSec: number;
-  /** Total conversation duration in seconds */
+  /** Accumulated time spent processing the session in seconds */
   durationSec: number;
   /** Assigned/invite fields */
   inviteType?: 'new' | 'transfer';
+  assignment?: { source: 'system' } | { source: 'manual'; assignedBy: string };
   transferFrom?: string;
   handoverNote?: string;
   /** Interaction metadata */
@@ -728,7 +729,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     ],
   },
 
-  // 2 ASSIGNED SESSIONS (Đã phân công - Mời nhận)
+  // Đã phân công - Mời nhận
   {
     id: 'chat-asg-1',
     interactionCode: 'IN-2611188',
@@ -762,6 +763,7 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
     customerWaitSec: 52,
     durationSec: 88,
     inviteType: 'new',
+    assignment: { source: 'system' },
     workcode: 'Yêu cầu nâng hạng thẻ tín dụng',
     messages: [
       {
@@ -869,6 +871,59 @@ export const INITIAL_CHAT_SESSIONS: ChatSessionRecord[] = [
         sender: 'routing',
         time: '14:46',
         text: 'Nguyễn Thu Phương chuyển phiên → hàng đợi Tài chính (Ưu tiên: Hỗ trợ khẩn cấp)',
+      },
+    ],
+  },
+
+  {
+    id: 'chat-asg-3',
+    interactionCode: 'IN-2611197',
+    senderId: 'digiweb_sid_demo_sup2',
+    channel: 'digiweb',
+    channelLabel: 'Digiweb / Web VCB',
+    botSource: 'Bot Digiweb',
+    priority: 'normal',
+    lifecycleStatus: 'assigned',
+    assignedAgent: 'ba.tuann',
+    assignment: { source: 'manual', assignedBy: 'supervisor.ca2' },
+    inviteType: 'new',
+    startedAt: '14:49',
+    lastMessageTime: '14:50',
+    lastMessagePreview: 'Mình cần hướng dẫn tải sao kê tài khoản trên Digibank.',
+    unreadCount: 1,
+    queueName: 'Tài chính',
+    initials: 'HM',
+    avatarTone: 'teal',
+    linkedCustomers: [
+      {
+        id: 'cust-asg-3',
+        cif: '00990127',
+        name: 'Nguyễn Hải My',
+        phone: '',
+        email: 'hai.my@example.test',
+        segment: 'Chuẩn',
+        branch: 'CN Hà Nội',
+      },
+    ],
+    activeCustomerId: 'cust-asg-3',
+    slaLimitSec: 300,
+    customerWaitSec: 38,
+    durationSec: 70,
+    workcode: 'Hỗ trợ tra cứu sao kê',
+    messages: [
+      {
+        id: 'm-asg3-1',
+        sender: 'customer',
+        senderLabel: 'NGUYỄN HẢI MY',
+        roleTag: 'KHÁCH HÀNG',
+        time: '14:50',
+        text: 'Mình cần hướng dẫn tải sao kê tài khoản trên Digibank.',
+      },
+      {
+        id: 'm-asg3-2',
+        sender: 'routing',
+        time: '14:50',
+        text: 'Giám sát ca 2 (supervisor.ca2) phân công phiên chat cho ba.tuann.',
       },
     ],
   },

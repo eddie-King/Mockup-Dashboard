@@ -107,7 +107,6 @@ export const GeneralDashboard: React.FC<GeneralDashboardProps> = ({
               <option value="30s">30s</option>
               <option value="1m">1m</option>
               <option value="5m">5m</option>
-              <option value="off">Tắt</option>
             </select>
           </div>
         </div>

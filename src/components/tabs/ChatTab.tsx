@@ -12,21 +12,19 @@ import {
 import {
   ChatDemandPoint,
   ChatQueueCapacity,
-  TimeframeKey,
   formatDuration,
   formatHms,
 } from '../../data/mockDashboardData';
 import {
-  DEFAULT_HALF_HOUR_RANGE,
+  TIMEFRAME_RANGES,
+  TIMEFRAME_LABELS,
   HALF_HOUR_LABELS,
   HalfHourFilterBar,
-  HalfHourRange,
-  formatSlotRange,
+  type DashboardUpdateProps,
   getHalfHourWeight,
 } from './HalfHourFilterBar';
 
-interface ChatTabProps {
-  timeframe: TimeframeKey;
+interface ChatTabProps extends DashboardUpdateProps {
   isLive: boolean;
   stats: {
     totalIncoming: number;
@@ -46,14 +44,17 @@ interface ChatTabProps {
 }
 
 export const ChatTab: React.FC<ChatTabProps> = ({
+  timeframe,
+  onChangeTimeframe,
+  clockText,
+  isRefreshing,
+  onRefresh,
   isLive,
   stats,
   chatQueues,
   demandTrend,
 }) => {
-  const [hourRange, setHourRange] = useState<HalfHourRange>(DEFAULT_HALF_HOUR_RANGE);
-
-  const rangeLabel = formatSlotRange(hourRange);
+  const hourRange = TIMEFRAME_RANGES[timeframe];
 
   // Build full 48 half-hour slots (00:00..23:30) and filter to selected [startSlot, endSlot)
   const filteredTrend = useMemo<ChatDemandPoint[]>(() => {
@@ -67,58 +68,9 @@ export const ChatTab: React.FC<ChatTabProps> = ({
       const capacity = idx >= 16 && idx < 36 ? 48 : idx >= 12 && idx < 42 ? 32 : 18;
       return { time: label, demand, capacity };
     });
-    const sliced = full48.slice(hourRange.startSlot, hourRange.endSlot);
-    if (sliced.length === 1) {
-      const slot = sliced[0];
-      const baseHour = Math.floor(hourRange.startSlot / 2);
-      const baseMin = (hourRange.startSlot % 2) * 30;
-      const offsets = [0, 10, 20, 30];
-      const deltas = [-2, 1, 2, -1];
-      return offsets.map((offset, i) => {
-        const totalMin = baseHour * 60 + baseMin + offset;
-        const h = Math.floor(totalMin / 60);
-        const m = totalMin % 60;
-        const label =
-          totalMin === 1440
-            ? '24:00'
-            : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-        return {
-          time: label,
-          demand: Math.max(2, slot.demand + deltas[i]),
-          capacity: slot.capacity,
-        };
-      });
-    }
-    return sliced;
+    return full48.slice(Math.floor(hourRange.startSlot), hourRange.endSlot);
   }, [demandTrend, hourRange]);
-
-  // Scale Section 1 cumulative stats proportionally to the selected 30-min window
-  const filteredStats = useMemo(() => {
-    const defaultSlots =
-      DEFAULT_HALF_HOUR_RANGE.endSlot - DEFAULT_HALF_HOUR_RANGE.startSlot;
-    let defaultWeight = 0;
-    for (let i = DEFAULT_HALF_HOUR_RANGE.startSlot; i < DEFAULT_HALF_HOUR_RANGE.endSlot; i++) {
-      defaultWeight += getHalfHourWeight(i);
-    }
-    let activeWeight = 0;
-    for (let i = hourRange.startSlot; i < hourRange.endSlot; i++) {
-      activeWeight += getHalfHourWeight(i);
-    }
-    const ratio = defaultWeight > 0 ? activeWeight / defaultWeight : 1;
-    const totalIncoming = Math.max(1, Math.round(stats.totalIncoming * ratio));
-    const acceptedRatio =
-      stats.totalIncoming > 0 ? stats.accepted / stats.totalIncoming : 0.94;
-    const accepted = Math.min(totalIncoming, Math.round(totalIncoming * acceptedRatio));
-    const loadShift =
-      (hourRange.endSlot - hourRange.startSlot) < defaultSlots ? -3 : 2;
-    const awtSec = Math.max(8, Math.round(stats.awtSec + loadShift));
-    const frtSec = Math.max(6, Math.round(stats.frtSec + Math.round(loadShift * 0.5)));
-    const slaPercent = Math.min(
-      99.8,
-      Math.max(82.0, stats.slaPercent - loadShift * 0.25)
-    );
-    return { totalIncoming, accepted, awtSec, frtSec, slaPercent };
-  }, [stats, hourRange]);
+  const showTrendDots = filteredTrend.length === 1;
 
   // Aggregate ALL QUEUES capacity metrics dynamically
   const totals = useMemo(() => {
@@ -145,10 +97,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
     const peakPoint = source[peakIdx];
     const startLabel = peakPoint?.time ?? '08:00';
     const startSlotIdx = HALF_HOUR_LABELS.indexOf(startLabel);
-    const endLabel =
-      startSlotIdx >= 0 && startSlotIdx + 1 < HALF_HOUR_LABELS.length
-        ? HALF_HOUR_LABELS[startSlotIdx + 1]
-        : '08:30';
+    const endLabel = startSlotIdx >= 0 ? HALF_HOUR_LABELS[startSlotIdx + 1] ?? '08:30' : '08:30';
     const currentTotalCap = totals.activeChats + totals.availableSlots;
     const shortfall = Math.max(0, (peakPoint?.demand ?? 0) - currentTotalCap);
     return {
@@ -160,44 +109,45 @@ export const ChatTab: React.FC<ChatTabProps> = ({
   return (
     <div className="space-y-4">
       <HalfHourFilterBar
-        value={hourRange}
-        onChange={setHourRange}
+        timeframe={timeframe}
+        onChangeTimeframe={onChangeTimeframe}
+        clockText={clockText}
+        isRefreshing={isRefreshing}
+        onRefresh={onRefresh}
         channelName="Chat"
       />
 
-      {/* 1. Tổng quan Chat */}
       <section className="rounded-xl border border-[#E5E9F2] bg-white overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-100 flex items-center gap-2.5 flex-wrap">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-slate-100 px-5 py-3.5">
           <h2 className="text-[14.5px] font-bold text-[#0F172A]">
             1. Tổng quan Chat
           </h2>
-          <span className="text-[12.5px] text-slate-500">khung giờ</span>
-          <span className="text-[12.5px] font-mono font-semibold text-slate-700 tabular-nums">
-            {rangeLabel}
-          </span>
+          <p className="text-[12.5px] font-semibold text-slate-600">
+            Lũy kế · {TIMEFRAME_LABELS[timeframe]}
+          </p>
         </div>
 
         <div className="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-          {/* TỔNG CHAT VÀO */}
+          {/* TOTAL CHATS */}
           <div className="rounded-[10px] border border-[#E6EAF2] bg-white px-4 py-4">
             <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              TỔNG CHAT VÀO
+              TOTAL CHATS
             </div>
             <div className="mt-2 text-[28px] leading-none font-extrabold text-[#0F172A] tabular-nums">
-              {filteredStats.totalIncoming.toLocaleString('vi-VN')}
+              {stats.totalIncoming.toLocaleString('vi-VN')}
             </div>
             <div className="mt-2 text-[11.5px] text-slate-400">
               Tổng lượng chat phát sinh
             </div>
           </div>
 
-          {/* ĐÃ NHẬN */}
+          {/* ACCEPTED CHATS */}
           <div className="rounded-[10px] border border-[#E6EAF2] bg-white px-4 py-4">
             <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              ĐÃ NHẬN
+              ACCEPTED CHATS
             </div>
             <div className="mt-2 text-[28px] leading-none font-extrabold text-[#0F172A] tabular-nums">
-              {filteredStats.accepted.toLocaleString('vi-VN')}
+              {stats.accepted.toLocaleString('vi-VN')}
             </div>
             <div className="mt-2 text-[11.5px] text-slate-400">
               Chat được agent nhận
@@ -210,20 +160,20 @@ export const ChatTab: React.FC<ChatTabProps> = ({
               AWT
             </div>
             <div className="mt-2 text-[28px] leading-none font-extrabold font-mono text-[#0F172A] tabular-nums">
-              {formatDuration(filteredStats.awtSec)}
+              {formatDuration(stats.awtSec)}
             </div>
             <div className="mt-2 text-[11.5px] text-slate-400">
               Thời gian chờ trung bình
             </div>
           </div>
 
-          {/* PHẢN HỒI ĐẦU */}
+          {/* FIRST RESPONSE TIME */}
           <div className="rounded-[10px] border border-[#E6EAF2] bg-white px-4 py-4">
             <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              PHẢN HỒI ĐẦU
+              FIRST RESPONSE TIME
             </div>
             <div className="mt-2 text-[28px] leading-none font-extrabold font-mono text-[#0F172A] tabular-nums">
-              {formatDuration(filteredStats.frtSec)}
+              {formatDuration(stats.frtSec)}
             </div>
             <div className="mt-2 text-[11.5px] text-slate-400">
               Thời gian phản hồi đầu tiên
@@ -236,7 +186,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
               SLA %
             </div>
             <div className="mt-2 text-[28px] leading-none font-extrabold text-[#0F172A] tabular-nums">
-              {filteredStats.slaPercent.toFixed(1)}%
+              {stats.slaPercent.toFixed(1)}%
             </div>
             <div className="mt-2 text-[11.5px] text-slate-400">
               Tỷ lệ đáp ứng cam kết
@@ -268,7 +218,6 @@ export const ChatTab: React.FC<ChatTabProps> = ({
               />
               {isLive ? 'Live' : 'Tạm dừng'}
             </span>
-            <span className="text-slate-500">Cắt lớp theo slot thực dụng</span>
           </div>
         </div>
 
@@ -360,9 +309,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
           <h2 className="text-[14.5px] font-bold text-[#0F172A]">
             3. Xu hướng nhu cầu & năng lực phục vụ
           </h2>
-          <span className="text-[12.5px] font-mono text-slate-500 tabular-nums">
-            {rangeLabel} (bước 30p)
-          </span>
+          <span className="text-[12.5px] text-slate-500">Khung 30 phút</span>
         </div>
 
         <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
@@ -424,6 +371,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                     stroke="#2563EB"
                     strokeWidth={2}
                     fill="url(#chatDemandFill)"
+                    dot={showTrendDots}
                     isAnimationActive={false}
                   />
                   <Line
@@ -432,7 +380,7 @@ export const ChatTab: React.FC<ChatTabProps> = ({
                     stroke="#16A34A"
                     strokeWidth={2.2}
                     strokeDasharray="5 5"
-                    dot={false}
+                    dot={showTrendDots}
                     isAnimationActive={false}
                   />
                 </ComposedChart>

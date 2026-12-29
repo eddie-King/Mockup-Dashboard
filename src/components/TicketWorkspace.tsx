@@ -215,7 +215,7 @@ function buildInitialTickets(
           {
             time: tk.createdAt,
             actor: 'ba.tuann',
-            detail: `Khởi tạo phiếu ${tk.code} từ kênh ${tk.channel} (${tk.interactionCode || '—'})`,
+            detail: `Khởi tạo ticket ${tk.code} từ kênh ${tk.channel} (${tk.interactionCode || '—'})`,
           },
         ],
         exchangeNotes:
@@ -288,7 +288,7 @@ function buildInitialTickets(
         {
           time: '10/11/2026 15:40',
           actor: 'linhln',
-          detail: 'Tạo mới phiếu tra soát giao dịch QR Pay.',
+          detail: 'Tạo mới ticket tra soát giao dịch QR Pay.',
         },
       ],
       exchangeNotes: [],
@@ -317,7 +317,7 @@ function buildInitialTickets(
         {
           time: '09/11/2026 14:46',
           actor: 'thuphuong',
-          detail: 'Chuyển phiếu xử lý khẩn cấp trước 15:00.',
+          detail: 'Chuyển ticket xử lý khẩn cấp trước 15:00.',
         },
       ],
       exchangeNotes: [],
@@ -462,7 +462,7 @@ function buildInitialTickets(
         {
           time: '01/11/2026 13:58',
           actor: 'ba.tuann',
-          detail: 'Lưu & Đóng phiếu hoàn tất tư vấn.',
+          detail: 'Lưu & Đóng ticket hoàn tất tư vấn.',
         },
       ],
       exchangeNotes: [],
@@ -822,7 +822,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
     setDraftCustomerId(activeCustomer.id);
     setIsDraftMode(true);
     setTicketTab('form');
-    onNotify?.('Đã khởi tạo phiếu nháp Draft-1 mới.');
+    onNotify?.('Đã khởi tạo ticket nháp Draft-1 mới.');
   };
 
   const handleSelectTicket = (code: string) => {
@@ -865,10 +865,10 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
     const nextOwnerUnit = action === 'save-transfer' ? unit.replace('Inbound - ', '') : currentOwnerUnit;
     const actionLabel =
       action === 'save-close'
-        ? 'Lưu & Đóng phiếu'
+        ? 'Lưu & Đóng ticket'
         : action === 'save-transfer'
         ? `Lưu & chuyển CN (${nextOwnerUnit})`
-        : 'Lưu cập nhật phiếu';
+        : 'Lưu cập nhật ticket';
 
     if (isDraftMode) {
       const newCode = `TK-${Math.floor(2611400 + Math.random() * 500)}`;
@@ -961,7 +961,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
       )
     );
     setExchangeDraft('');
-    onNotify?.(`Đã thêm trao đổi nội bộ vào phiếu ${selectedTicket.code}.`);
+    onNotify?.(`Đã thêm trao đổi nội bộ vào ticket ${selectedTicket.code}.`);
   };
 
   const handleLogOutboundCall = (e: React.FormEvent) => {
@@ -977,7 +977,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
       result: callResultInput,
       note:
         callNoteInput.trim() ||
-        `Gọi xác minh tiến độ xử lý phiếu ${selectedTicket.code} cho ${activeCustomer.name}.`,
+        `Gọi xác minh tiến độ xử lý ticket ${selectedTicket.code} cho ${activeCustomer.name}.`,
     };
     setTickets((prev) =>
       prev.map((t) =>
@@ -998,7 +998,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
       )
     );
     setCallNoteInput('');
-    onNotify?.(`Đã ghi nhận cuộc gọi ra ${call.callCode} vào phiếu ${selectedTicket.code}.`);
+    onNotify?.(`Đã ghi nhận cuộc gọi ra ${call.callCode} vào ticket ${selectedTicket.code}.`);
   };
 
   const handleExportTicketsCsv = () => {
@@ -1027,7 +1027,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
     a.download = `CSM_V12_Tickets_${filteredTickets.length}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify?.(`Đã xuất danh sách ${filteredTickets.length} phiếu yêu cầu ra CSV.`);
+    onNotify?.(`Đã xuất danh sách ${filteredTickets.length} ${filteredTickets.length === 1 ? 'ticket' : 'tickets'} ra CSV.`);
   };
 
   const activeTicketDisplayCode = isDraftMode ? 'Draft-1' : selectedTicket?.code || '—';
@@ -1221,7 +1221,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
 
       {/* 2-COLUMN RESIZABLE TICKET & CUSTOMER SPLIT (matching reference screenshot) */}
       <div ref={splitContainerRef} className="flex-1 min-h-0 flex overflow-hidden">
-        {/* LEFT SUB-PANE: CUSTOMER INFO + DANH SÁCH PHIẾU YÊU CẦU */}
+        {/* LEFT SUB-PANE: CUSTOMER INFO + DANH SÁCH TICKET */}
         <div
           style={{ width: `${leftSplitPct}%` }}
           className="shrink-0 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white"
@@ -1284,7 +1284,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                 {isDraftMode && (
                   <div className="pb-1">
                     <label className="block text-[11px] font-semibold text-[#173240] mb-1">
-                      Chọn khách hàng gắn với phiếu mới
+                      Chọn khách hàng gắn với ticket mới
                     </label>
                     <select
                       value={draftCustomerId}
@@ -1536,13 +1536,13 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
               </div>
             )}
 
-            {/* DANH SÁCH PHIẾU YÊU CẦU */}
+            {/* DANH SÁCH TICKET */}
             <div className="pt-2 border-t border-[#E2E8EE] space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="text-[11.5px] font-bold text-[#D45B27] uppercase tracking-wide">
-                  DANH SÁCH PHIẾU YÊU CẦU{' '}
+                  DANH SÁCH TICKET{' '}
                   <span className="text-slate-500 font-normal normal-case">
-                    ({filteredTickets.length} phiếu)
+                    ({filteredTickets.length} {filteredTickets.length === 1 ? 'ticket' : 'tickets'})
                   </span>
                 </div>
 
@@ -1631,7 +1631,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                     {filteredTickets.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="py-8 px-4 text-center text-[12px] text-slate-500">
-                          <div>Không có phiếu yêu cầu nào phù hợp với bộ lọc hiện tại.</div>
+                          <div>Không có ticket nào phù hợp với bộ lọc hiện tại.</div>
                           {activeFilterCount > 0 && (
                             <button
                               type="button"
@@ -1704,21 +1704,21 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
           onDoubleClick={() => setLeftSplitPct(50)}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Kéo để thay đổi độ rộng giữa Hồ sơ/Danh sách và Phiếu yêu cầu"
+          aria-label="Kéo để thay đổi độ rộng giữa Hồ sơ/Danh sách và Ticket"
           title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại 50/50)"
           className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
         >
           <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
         </div>
 
-        {/* RIGHT SUB-PANE: PHIẾU YÊU CẦU FORM */}
+        {/* RIGHT SUB-PANE: TICKET FORM */}
         <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white">
           {/* Sub-pane 2 Tab Header */}
           <div className="px-3.5 pt-2 border-b border-[#E2E8EE] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-4 overflow-x-auto">
               {(
                 [
-                  { key: 'form', label: 'Phiếu yêu cầu' },
+                  { key: 'form', label: 'Ticket' },
                   { key: 'audit', label: 'LS chỉnh sửa' },
                   { key: 'activity', label: 'Hoạt động' },
                   { key: 'exchange', label: 'Trao đổi' },
@@ -1756,7 +1756,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                 {/* General Ticket Context Strip */}
                 <div className="px-3 py-2 rounded-lg bg-[#F7F9FB] border border-[#E2E8EE] flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-slate-600">
                   <span>
-                    Mã phiếu: <strong className="font-mono text-[#152836]">{activeTicketDisplayCode}</strong>
+                    Mã ticket: <strong className="font-mono text-[#152836]">{activeTicketDisplayCode}</strong>
                   </span>
                   <span className="text-slate-300">·</span>
                   <span>
@@ -1961,7 +1961,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                       if (!attachments.includes(file)) {
                         setAttachments((prev) => [...prev, file]);
                       }
-                      onNotify?.(`Đã đính kèm tệp ${file} vào phiếu yêu cầu.`);
+                      onNotify?.(`Đã đính kèm tệp ${file} vào ticket.`);
                     }}
                     className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#152836] hover:text-[#D45B27]"
                   >
@@ -2000,7 +2000,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                     type="button"
                     onClick={() =>
                       onNotify?.(
-                        `Đã đặt lịch gọi lại cho ${activeCustomer.name} (${phone}) từ phiếu ${activeTicketDisplayCode}.`
+                        `Đã đặt lịch gọi lại cho ${activeCustomer.name} (${phone}) từ ticket ${activeTicketDisplayCode}.`
                       )
                     }
                     className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
@@ -2012,7 +2012,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                     type="button"
                     onClick={() =>
                       onNotify?.(
-                        `Đã mở soạn Email gửi ${email} đính kèm phiếu ${activeTicketDisplayCode}.`
+                        `Đã mở soạn Email gửi ${email} đính kèm ticket ${activeTicketDisplayCode}.`
                       )
                     }
                     className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
@@ -2051,7 +2051,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
           ) : ticketTab === 'audit' ? (
             <div className="flex-1 overflow-y-auto sidebar-scroll p-3.5 space-y-2 text-[12px]">
               {(selectedTicket?.auditLogs || []).length === 0 ? (
-                <div className="text-slate-500">Chưa có lịch sử chỉnh sửa trên phiếu {activeTicketDisplayCode}.</div>
+                <div className="text-slate-500">Chưa có lịch sử chỉnh sửa trên ticket {activeTicketDisplayCode}.</div>
               ) : (
                 (selectedTicket?.auditLogs || []).map((log, i) => (
                   <div
@@ -2086,7 +2086,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                 >
                   <div className="text-[11.5px] font-bold text-[#173240] flex items-center gap-1.5">
                     <PhoneOutgoing size={13.5} className="text-[#D45B27]" />
-                    <span>Ghi nhận cuộc gọi Outbound theo phiếu {selectedTicket.code}</span>
+                    <span>Ghi nhận cuộc gọi Outbound theo ticket {selectedTicket.code}</span>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <select
@@ -2123,7 +2123,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                 </div>
                 {(selectedTicket?.outboundCalls || []).length === 0 ? (
                   <div className="text-[12px] text-slate-500">
-                    Chưa phát sinh cuộc gọi Outbound gắn với phiếu này.
+                    Chưa phát sinh cuộc gọi Outbound gắn với ticket này.
                   </div>
                 ) : (
                   (selectedTicket?.outboundCalls || []).map((ob) => (
@@ -2152,7 +2152,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
                     type="text"
                     value={exchangeDraft}
                     onChange={(e) => setExchangeDraft(e.target.value)}
-                    placeholder={`Nhập ghi chú trao đổi nội bộ cho phiếu ${selectedTicket.code}...`}
+                    placeholder={`Nhập ghi chú trao đổi nội bộ cho ticket ${selectedTicket.code}...`}
                     className="flex-1 h-8 px-3 rounded-md border border-[#DCE3EE] bg-white text-[12px] text-slate-800 focus:outline-none focus:border-[#D45B27]"
                   />
                   <button
@@ -2169,7 +2169,7 @@ export const TicketWorkspace: React.FC<TicketWorkspaceProps> = ({ onNotify }) =>
               <div className="flex-1 overflow-y-auto sidebar-scroll space-y-2">
                 {(selectedTicket?.exchangeNotes || []).length === 0 ? (
                   <div className="text-slate-500">
-                    Chưa có trao đổi nội bộ nào trên phiếu {activeTicketDisplayCode}.
+                    Chưa có trao đổi nội bộ nào trên ticket {activeTicketDisplayCode}.
                   </div>
                 ) : (
                   (selectedTicket?.exchangeNotes || []).map((note) => (

@@ -240,7 +240,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
     {
       time: session.startedAt,
       actor: 'ba.tuann',
-      detail: `Khởi tạo phiếu Draft-1 từ phiên chat ${session.interactionCode} (${session.channelLabel})`,
+      detail: `Khởi tạo ticket Draft-1 từ phiên chat ${session.interactionCode} (${session.channelLabel})`,
     },
   ]);
 
@@ -337,7 +337,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
     setRequestText(session.lastMessagePreview || '');
     setResolutionText('');
     setTicketTab('form');
-    onNotify?.('Đã khởi tạo phiếu Draft-1 mới cho phiên chat hiện tại.');
+    onNotify?.('Đã khởi tạo ticket Draft-1 mới cho phiên chat hiện tại.');
   };
 
   const handleTriggerSave = (action: 'save' | 'save-close' | 'save-transfer') => {
@@ -379,8 +379,8 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
           action === 'save-transfer'
             ? 'Lưu & chuyển CN'
             : action === 'save-close'
-            ? 'Lưu & Đóng phiếu'
-            : 'Lưu phiếu'
+            ? 'Lưu & Đóng ticket'
+            : 'Lưu ticket'
         } ${savedCode} (${workcode})`,
       },
       ...prev,
@@ -406,7 +406,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-[#152836] whitespace-nowrap">
             <FileText size={14} className="text-[#D45B27]" />
-            <span>Hồ sơ & Phiếu yêu cầu (Ticket)</span>
+            <span>Hồ sơ & Ticket</span>
           </span>
           <span className="text-slate-300">·</span>
           <span className="font-mono text-[12px] font-semibold text-[#173240] truncate">
@@ -430,7 +430,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
         ref={splitContainerRef}
         className="flex-1 min-h-0 flex overflow-hidden"
       >
-        {/* SUB-PANE 1: CUSTOMER INFO + DANH SÁCH PHIẾU YÊU CẦU */}
+        {/* SUB-PANE 1: CUSTOMER INFO + DANH SÁCH TICKET */}
         <div
           style={{ width: `${leftSplitPct}%` }}
           className="shrink-0 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white"
@@ -749,11 +749,11 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
               </div>
             )}
 
-            {/* DANH SÁCH PHIẾU YÊU CẦU */}
+            {/* DANH SÁCH TICKET */}
             <div className="pt-2 border-t border-[#E2E8EE] space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="text-[11.5px] font-bold text-[#D45B27] uppercase tracking-wide">
-                  DANH SÁCH PHIẾU YÊU CẦU{' '}
+                  DANH SÁCH TICKET{' '}
                   <span className="text-slate-500 font-normal normal-case">
                     (10 gần nhất + Ticket phiên này)
                   </span>
@@ -851,21 +851,21 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
           onDoubleClick={() => setLeftSplitPct(50)}
           role="separator"
           aria-orientation="vertical"
-          aria-label="Kéo để thay đổi độ rộng giữa Hồ sơ/Danh sách và Phiếu yêu cầu"
+          aria-label="Kéo để thay đổi độ rộng giữa Hồ sơ/Danh sách và Ticket"
           title="Kéo để thay đổi độ rộng (nhấp đúp để đặt lại 50/50)"
           className="w-1.5 shrink-0 bg-[#E6ECF1] hover:bg-[#D45B27]/35 active:bg-[#D45B27] cursor-col-resize transition-colors flex items-center justify-center group"
         >
           <span className="w-0.5 h-8 rounded-full bg-slate-300 group-hover:bg-[#D45B27]" />
         </div>
 
-        {/* SUB-PANE 2: PHIẾU YÊU CẦU FORM */}
+        {/* SUB-PANE 2: TICKET FORM */}
         <div className="flex-1 min-w-0 flex flex-col h-full min-h-0 overflow-hidden bg-white">
           {/* Sub-pane 2 Tab Header */}
           <div className="px-3.5 pt-2 border-b border-[#E2E8EE] flex items-center justify-between gap-2 shrink-0 bg-white">
             <div className="flex items-center gap-4 overflow-x-auto">
               {(
                 [
-                  { key: 'form', label: 'Phiếu yêu cầu' },
+                  { key: 'form', label: 'Ticket' },
                   { key: 'audit', label: 'LS chỉnh sửa' },
                   { key: 'activity', label: 'Hoạt động' },
                   { key: 'exchange', label: 'Trao đổi' },
@@ -893,8 +893,8 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
               type="button"
               onClick={onClose}
               className="mb-1.5 w-6 h-6 rounded bg-[#D45B27] hover:bg-[#B84A1E] text-white inline-flex items-center justify-center shrink-0"
-              title="Thu gọn phiếu yêu cầu"
-              aria-label="Thu gọn phiếu yêu cầu"
+              title="Thu gọn ticket"
+              aria-label="Thu gọn ticket"
             >
               <ChevronRight size={13} />
             </button>
@@ -1052,7 +1052,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                       if (!attachments.includes(file)) {
                         setAttachments((prev) => [...prev, file]);
                       }
-                      onNotify?.(`Đã đính kèm tệp ${file} vào phiếu yêu cầu.`);
+                      onNotify?.(`Đã đính kèm tệp ${file} vào ticket.`);
                     }}
                     className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#152836] hover:text-[#D45B27]"
                   >
@@ -1091,7 +1091,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     type="button"
                     onClick={() =>
                       onNotify?.(
-                        `Đã đặt lịch gọi lại cho ${customer.name} (${phone}) từ phiếu ${selectedRowCode}.`
+                        `Đã đặt lịch gọi lại cho ${customer.name} (${phone}) từ ticket ${selectedRowCode}.`
                       )
                     }
                     className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
@@ -1103,7 +1103,7 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                     type="button"
                     onClick={() =>
                       onNotify?.(
-                        `Đã mở soạn Email gửi ${email} đính kèm phiếu ${selectedRowCode}.`
+                        `Đã mở soạn Email gửi ${email} đính kèm ticket ${selectedRowCode}.`
                       )
                     }
                     className="h-7 px-2.5 rounded-md border border-[#DCE4EB] bg-white hover:bg-slate-50 text-[11.5px] font-medium text-slate-700 inline-flex items-center gap-1 whitespace-nowrap"
@@ -1161,13 +1161,13 @@ export const ChatTicketPanel: React.FC<ChatTicketPanelProps> = ({
                   Liên kết trực tiếp với phiên chat {session.interactionCode}
                 </div>
                 <p className="mt-1 text-[11.5px] text-slate-500">
-                  Khung chat bên trái luôn mở song song để Agent tiếp tục trao đổi và giữ kết nối liên tục với khách hàng trong khi xử lý phiếu.
+                  Khung chat bên trái luôn mở song song để Agent tiếp tục trao đổi và giữ kết nối liên tục với khách hàng trong khi xử lý ticket.
                 </p>
               </div>
             </div>
           ) : (
             <div className="flex-1 overflow-y-auto sidebar-scroll p-3.5 text-[12px] text-slate-500">
-              Chưa có trao đổi nội bộ nào trên phiếu {selectedRowCode}.
+              Chưa có trao đổi nội bộ nào trên ticket {selectedRowCode}.
             </div>
           )}
         </div>

@@ -1,42 +1,43 @@
 import React from 'react';
-import { Clock } from 'lucide-react';
+import { Clock, RotateCw } from 'lucide-react';
+import type { TimeframeKey } from '../../data/mockDashboardData';
 
 export interface HalfHourRange {
-  /** Start slot index in [0..47], where 0 = 00:00, 1 = 00:30, ..., 47 = 23:30 */
   startSlot: number;
-  /** End slot index (exclusive) in [1..48], where 48 = 24:00 */
   endSlot: number;
 }
 
-export const HALF_HOUR_LABELS: string[] = Array.from({ length: 49 }, (_, i) => {
-  if (i === 48) return '24:00';
-  const h = Math.floor(i / 2);
-  const m = i % 2 === 0 ? '00' : '30';
-  return `${String(h).padStart(2, '0')}:${m}`;
-});
+export function formatMinuteLabel(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+}
 
-// Anchor window end at 18:00 (slot 36) with 30-minute intervals
-const RANGE_OPTIONS: {
-  key: '6h' | '3h' | '1h' | '30m';
-  label: string;
-  range: HalfHourRange;
-}[] = [
-  { key: '6h', label: 'Last 6 hours', range: { startSlot: 24, endSlot: 36 } }, // 12:00 - 18:00 (12 x 30m)
-  { key: '3h', label: 'Last 3 hours', range: { startSlot: 30, endSlot: 36 } }, // 15:00 - 18:00 (6 x 30m)
-  { key: '1h', label: 'Last 1 hour', range: { startSlot: 34, endSlot: 36 } }, // 17:00 - 18:00 (2 x 30m)
-  { key: '30m', label: 'Last 30 minutes', range: { startSlot: 35, endSlot: 36 } }, // 17:30 - 18:00 (1 x 30m)
-];
+export const HALF_HOUR_LABELS = Array.from({ length: 49 }, (_, i) => formatMinuteLabel(i * 30));
 
-export const DEFAULT_HALF_HOUR_RANGE: HalfHourRange = RANGE_OPTIONS[0].range;
+// Sample traffic reports end at 18:00. The 15-minute period uses half of the last slot.
+export const TIMEFRAME_RANGES: Record<TimeframeKey, HalfHourRange> = {
+  '15m': { startSlot: 35.5, endSlot: 36 },
+  '1h': { startSlot: 34, endSlot: 36 },
+  today: { startSlot: 0, endSlot: 36 },
+};
+
+export const TIMEFRAME_LABELS: Record<TimeframeKey, string> = {
+  '15m': '15 phút',
+  '1h': '1 giờ',
+  today: 'Hôm nay',
+};
+const timeframeOptions = (['15m', '1h', 'today'] as const).map(value => ({
+  value,
+  label: TIMEFRAME_LABELS[value],
+}));
 
 export function formatSlotRange(range: HalfHourRange): string {
-  const matched = RANGE_OPTIONS.find(
-    (o) =>
-      o.range.startSlot === range.startSlot &&
-      o.range.endSlot === range.endSlot
-  );
-  const span = `${HALF_HOUR_LABELS[range.startSlot]} – ${HALF_HOUR_LABELS[range.endSlot]}`;
-  return matched ? `${matched.label} (${span})` : span;
+  return `${formatMinuteLabel(range.startSlot * 30)} – ${formatMinuteLabel(range.endSlot * 30)}`;
+}
+
+export function getHalfHourOverlap(slot: number, range: HalfHourRange): number {
+  return Math.max(0, Math.min(slot + 1, range.endSlot) - Math.max(slot, range.startSlot));
 }
 
 /** Deterministic intraday traffic curve (48 half-hour slots from 00:00 to 23:30) */
@@ -51,48 +52,75 @@ export function getHalfHourWeight(slotIndex: number): number {
   return 0.24 - Math.min(0.14, (hour - 20) * 0.03);
 }
 
-interface HalfHourFilterBarProps {
-  value: HalfHourRange;
-  onChange: (next: HalfHourRange) => void;
-  channelName: string;
+export interface DashboardUpdateProps {
+  timeframe: TimeframeKey;
+  onChangeTimeframe: (timeframe: TimeframeKey) => void;
+  clockText: string;
+  isRefreshing: boolean;
+  onRefresh: () => void;
 }
 
-export const HalfHourFilterBar: React.FC<HalfHourFilterBarProps> = ({
-  value,
-  onChange,
-  channelName,
-}) => {
-  const selectedKey =
-    RANGE_OPTIONS.find(
-      (o) =>
-        o.range.startSlot === value.startSlot &&
-        o.range.endSlot === value.endSlot
-    )?.key ?? '6h';
-
-  const handleSelectChange = (key: string) => {
-    const matched = RANGE_OPTIONS.find((opt) => opt.key === key);
-    if (matched) {
-      onChange(matched.range);
-    }
-  };
-
+export function DashboardUpdateClock({ value }: { value: string }) {
   return (
-    <div className="flex items-center justify-end">
-      <div className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-[#DCE3EE] bg-[#F8FAFC] text-[12.5px] font-medium text-slate-700">
-        <Clock size={13} className="text-slate-400" />
-        <select
-          aria-label={`Khung thời gian ${channelName}`}
-          value={selectedKey}
-          onChange={(e) => handleSelectChange(e.target.value)}
-          className="bg-transparent text-slate-700 font-semibold focus:outline-none cursor-pointer"
-        >
-          {RANGE_OPTIONS.map((opt) => (
-            <option key={opt.key} value={opt.key}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+    <span title="Thời điểm cập nhật gần nhất" className="inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums text-slate-500">
+      <Clock size={13} aria-hidden="true" />
+      {value}
+    </span>
+  );
+}
+
+type FilterBarProps<T extends string> = Omit<DashboardUpdateProps, 'timeframe' | 'onChangeTimeframe'> & {
+  timeframe: T;
+  onChangeTimeframe: (value: T) => void;
+  channelName: string;
+};
+
+export function HalfHourFilterBar(props: FilterBarProps<TimeframeKey>) {
+  return <DashboardFilterBar {...props} options={timeframeOptions} />;
+}
+
+export function DashboardFilterBar<T extends string>({
+  timeframe,
+  onChangeTimeframe,
+  clockText,
+  isRefreshing,
+  onRefresh,
+  channelName,
+  options,
+}: FilterBarProps<T> & { options: readonly { value: T; label: string }[] }) {
+  return (
+    <div role="group" aria-label={`Bộ lọc và cập nhật ${channelName}`}
+      className="flex flex-wrap items-center justify-end gap-3 rounded-xl border border-[#E5E9F2] bg-white px-4 py-2.5">
+      <DashboardUpdateClock value={clockText} />
+      <div role="group" aria-label={`Khung thời gian ${channelName}`} className="inline-flex rounded-lg bg-[#EFF3F8] p-0.5">
+        {options.map(({ value, label }) => (
+          <button key={value} type="button" aria-pressed={timeframe === value} onClick={() => onChangeTimeframe(value)}
+            className="rounded-md px-2.5 py-1 text-xs font-semibold text-slate-500 hover:text-slate-900 aria-pressed:bg-white aria-pressed:text-slate-900 aria-pressed:shadow-xs">
+            {label}
+          </button>
+        ))}
       </div>
+      <DashboardRefreshButton channelName={channelName} isRefreshing={isRefreshing} onRefresh={onRefresh} />
     </div>
   );
-};
+}
+
+export function DashboardRefreshButton({
+  channelName,
+  isRefreshing,
+  onRefresh,
+  disabled,
+}: Pick<DashboardUpdateProps, 'isRefreshing' | 'onRefresh'> & { channelName: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label={`Làm mới dữ liệu ${channelName}`}
+      title="Làm mới dữ liệu"
+      onClick={onRefresh}
+      disabled={disabled}
+      className="grid size-8 shrink-0 place-items-center rounded-md border border-[#DCE3EE] bg-[#F4F7FA] text-slate-500 hover:text-slate-900 disabled:opacity-50"
+    >
+      <RotateCw size={14} aria-hidden="true" className={isRefreshing ? 'animate-spin text-[#F05A28]' : undefined} />
+    </button>
+  );
+}

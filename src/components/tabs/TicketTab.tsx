@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -14,17 +14,27 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { MoreHorizontal, RefreshCw } from 'lucide-react';
-import { TimeframeKey } from '../../data/mockDashboardData';
+import { DashboardFilterBar, type DashboardUpdateProps } from './HalfHourFilterBar';
 
-interface TicketTabProps {
-  timeframe: TimeframeKey;
-  onRefresh: () => void;
-  onExportCsv: () => void;
-  onNotify: (msg: string) => void;
+interface TicketTabProps extends Omit<DashboardUpdateProps, 'timeframe' | 'onChangeTimeframe'> {
 }
 
-type TicketPeriod = 'day' | 'week' | 'month' | 'year';
+const ticketPeriods = [
+  { value: 'day', label: 'Theo ngày' },
+  { value: 'week', label: 'Theo tuần' },
+  { value: 'month', label: 'Theo tháng' },
+  { value: 'year', label: 'Theo năm' },
+] as const;
+
+type TicketPeriod = typeof ticketPeriods[number]['value'];
+
+function ticketUnit(count: number) {
+  return count === 1 ? 'ticket' : 'tickets';
+}
+
+function formatTicketCount(count: number) {
+  return `${count.toLocaleString('vi-VN')} ${ticketUnit(count)}`;
+}
 
 interface TicketSeriesPoint {
   label: string;
@@ -37,7 +47,7 @@ interface TicketWorkcodeRow {
   count: number;
 }
 
-interface TicketChannelSlice {
+interface TicketSlice {
   name: string;
   value: number;
   color: string;
@@ -45,13 +55,14 @@ interface TicketChannelSlice {
 
 interface TicketSnapshot {
   total: number;
-  pending: number;
-  completed: number;
+  statuses: TicketSlice[];
+  priorities: TicketSlice[];
+  sla: { evaluated: number; onTime: number; overdue: number };
   chartTitle: string;
   tooltipPrefix: string;
   series: TicketSeriesPoint[];
   workcodes: TicketWorkcodeRow[];
-  channels: TicketChannelSlice[];
+  channels: TicketSlice[];
 }
 
 const BASE_HOURLY_COUNTS = [
@@ -120,15 +131,17 @@ function buildTicketData(period: TicketPeriod): TicketSnapshot {
     { name: 'Chăm sóc thú cưng', count: 14 },
     { name: 'Voice_HTKT', count: 27 },
     { name: 'BT', count: 12 },
-    { name: 'Other (27)', count: 18 },
   ];
 
-  const workcodes = workcodeBase.map((row) => ({
-    name: row.name,
-    count: Math.round(row.count * scale),
-  }));
-
-  const total = workcodes.reduce((s, r) => s + r.count, 0);
+  const rankedWorkcodes = workcodeBase
+    .map(row => ({ ...row, count: Math.round(row.count * scale) }))
+    .sort((a, b) => b.count - a.count);
+  const remainingWorkcodes = rankedWorkcodes.slice(5);
+  // The original Other group already contains 27 workcodes and 18 tickets in the daily fixture.
+  const otherCount = remainingWorkcodes.reduce((sum, row) => sum + row.count, Math.round(18 * scale));
+  const otherLabel = `Other (${27 + remainingWorkcodes.length})`;
+  const workcodes = [...rankedWorkcodes.slice(0, 5), { name: otherLabel, count: otherCount }];
+  const total = workcodes.reduce((sum, row) => sum + row.count, 0);
   const pendingRatio =
     period === 'day'
       ? 0.2
@@ -139,7 +152,36 @@ function buildTicketData(period: TicketPeriod): TicketSnapshot {
       : 0.05;
   const pending =
     period === 'day' ? 34 : Math.max(1, Math.round(total * pendingRatio));
-  const completed = Math.max(0, total - pending);
+  // Split the existing mock totals so each period keeps the same ticket count.
+  const resolved = total - pending;
+  const newCount = Math.round(pending * 0.35);
+  const waitingCount = Math.round(pending * 0.24);
+  const rejectedCount = Math.round(resolved * 0.04);
+  const notTransferredCount = Math.round(resolved * 0.02);
+  const closedCount = Math.round(resolved * 0.18);
+  const processedCount = resolved - rejectedCount - notTransferredCount - closedCount;
+  const statuses: TicketSlice[] = [
+    { name: 'Mới', value: newCount, color: '#2563EB' },
+    { name: 'Chờ CN tiếp nhận', value: waitingCount, color: '#D97706' },
+    { name: 'Đang xử lý', value: pending - newCount - waitingCount, color: '#EA580C' },
+    { name: 'Đã xử lý', value: processedCount, color: '#16A34A' },
+    { name: 'Từ chối', value: rejectedCount, color: '#DC2626' },
+    { name: 'Không truyền', value: notTransferredCount, color: '#7C3AED' },
+    { name: 'Đóng', value: closedCount, color: '#475569' },
+  ];
+
+  // The demo measures SLA for tickets that were processed or closed.
+  const evaluated = processedCount + closedCount;
+  const onTime = Math.round(evaluated * 0.88);
+  const sla = { evaluated, onTime, overdue: evaluated - onTime };
+
+  const highPriorityCount = Math.round(total * 0.25);
+  const mediumPriorityCount = Math.round(total * 0.55);
+  const priorities: TicketSlice[] = [
+    { name: 'Cao', value: highPriorityCount, color: '#DC2626' },
+    { name: 'Trung bình', value: mediumPriorityCount, color: '#D97706' },
+    { name: 'Thấp', value: total - highPriorityCount - mediumPriorityCount, color: '#2563EB' },
+  ];
 
   let rawPoints: { label: string; count: number }[];
   let chartTitle: string;
@@ -150,19 +192,19 @@ function buildTicketData(period: TicketPeriod): TicketSnapshot {
       label: String(idx),
       count,
     }));
-    chartTitle = 'Đơn vị: Phiếu trong ngày';
+    chartTitle = 'Đơn vị: Ticket trong ngày';
     tooltipPrefix = 'Khung giờ';
   } else if (period === 'week') {
     rawPoints = WEEK_COUNTS;
-    chartTitle = 'Đơn vị: Phiếu trong tuần';
+    chartTitle = 'Đơn vị: Ticket trong tuần';
     tooltipPrefix = 'Thứ';
   } else if (period === 'month') {
     rawPoints = MONTH_COUNTS;
-    chartTitle = 'Đơn vị: Phiếu trong tháng';
+    chartTitle = 'Đơn vị: Ticket trong tháng';
     tooltipPrefix = 'Ngày';
   } else {
     rawPoints = YEAR_COUNTS;
-    chartTitle = 'Đơn vị: Phiếu trong năm';
+    chartTitle = 'Đơn vị: Ticket trong năm';
     tooltipPrefix = 'Tháng';
   }
 
@@ -178,23 +220,19 @@ function buildTicketData(period: TicketPeriod): TicketSnapshot {
   const chatVal = Math.round(total * 0.27);
   const emailVal = Math.round(total * 0.18);
   const fanpageVal = Math.round(total * 0.1);
-  const otherVal = Math.max(
-    0,
-    total - voiceVal - chatVal - emailVal - fanpageVal
-  );
 
-  const channels: TicketChannelSlice[] = [
+  const channels: TicketSlice[] = [
     { name: 'Voice', value: voiceVal, color: '#2563EB' },
     { name: 'Chat', value: chatVal, color: '#16A34A' },
     { name: 'Email', value: emailVal, color: '#F05A28' },
     { name: 'Fanpage', value: fanpageVal, color: '#8B5CF6' },
-    { name: 'Khác', value: otherVal, color: '#94A3B8' },
   ];
 
   return {
     total,
-    pending,
-    completed,
+    statuses,
+    priorities,
+    sla,
     chartTitle,
     tooltipPrefix,
     series,
@@ -203,227 +241,176 @@ function buildTicketData(period: TicketPeriod): TicketSnapshot {
   };
 }
 
-interface CardMenuButtonProps {
-  cardId: string;
-  openMenuId: string | null;
-  setOpenMenuId: (id: string | null) => void;
-  items: { label: string; onClick: () => void }[];
-}
-
-const CardMenuButton: React.FC<CardMenuButtonProps> = ({
-  cardId,
-  openMenuId,
-  setOpenMenuId,
-  items,
-}) => {
-  const isOpen = openMenuId === cardId;
-  return (
-    <div className="relative shrink-0">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpenMenuId(isOpen ? null : cardId);
-        }}
-        className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-        aria-label="Tùy chọn thẻ"
-        aria-expanded={isOpen}
-      >
-        <MoreHorizontal size={16} />
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-30">
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => {
-                item.onClick();
-                setOpenMenuId(null);
-              }}
-              className="w-full px-3 py-2 text-left text-[12.5px] text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
-
 export const TicketTab: React.FC<TicketTabProps> = ({
+  clockText,
+  isRefreshing,
   onRefresh,
-  onExportCsv,
-  onNotify,
 }) => {
   const [period, setPeriod] = useState<TicketPeriod>('day');
-  const [isLocalRefreshing, setIsLocalRefreshing] = useState(false);
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [showCountSeries, setShowCountSeries] = useState(true);
   const [showAvgSeries, setShowAvgSeries] = useState(true);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleDocClick = () => setOpenMenuId(null);
-    const handleOutside = (e: MouseEvent) => {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(e.target as Node)
-      ) {
-        setOpenMenuId(null);
-      }
-    };
-    document.addEventListener('click', handleDocClick);
-    document.addEventListener('mousedown', handleOutside);
-    return () => {
-      document.removeEventListener('click', handleDocClick);
-      document.removeEventListener('mousedown', handleOutside);
-    };
-  }, []);
 
   const data = useMemo(() => buildTicketData(period), [period]);
-
-  const handleLocalRefresh = () => {
-    setIsLocalRefreshing(true);
-    onRefresh();
-    window.setTimeout(() => setIsLocalRefreshing(false), 450);
-  };
+  const channelTotal = data.channels.reduce((sum, channel) => sum + channel.value, 0);
+  const formatChannelShare = (value: number) =>
+    (channelTotal > 0 ? value / channelTotal * 100 : 0).toFixed(1);
+  const slaMetrics = [
+    { label: 'Đúng hạn', count: data.sla.onTime, color: 'text-green-700' },
+    { label: 'Quá hạn', count: data.sla.overdue, color: 'text-red-700' },
+  ];
 
   return (
-    <div ref={containerRef} className="space-y-4">
-      {/* Top-Right Filter Bar: Làm mới + Theo ngày / Theo tuần / Theo tháng / Theo năm */}
-      <div className="flex flex-wrap items-center justify-end gap-2.5">
-        <button
-          type="button"
-          onClick={handleLocalRefresh}
-          className="h-9 px-3.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#1E4E68] text-[13px] font-semibold inline-flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-        >
-          <RefreshCw
-            size={14}
-            strokeWidth={2.2}
-            className={isLocalRefreshing ? 'animate-spin' : ''}
-          />
-          <span>Làm mới</span>
-        </button>
+    <div className="space-y-4">
+      <DashboardFilterBar
+        timeframe={period}
+        onChangeTimeframe={setPeriod}
+        options={ticketPeriods}
+        clockText={clockText}
+        isRefreshing={isRefreshing}
+        onRefresh={onRefresh}
+        channelName="Ticket"
+      />
 
-        <select
-          aria-label="Lọc báo cáo Ticket theo thời gian"
-          value={period}
-          onChange={(e) => setPeriod(e.target.value as TicketPeriod)}
-          className="h-9 min-w-[144px] px-3 rounded-lg border border-[#CBD5E1] bg-white text-[13px] font-medium text-slate-800 hover:border-slate-400 focus:outline-none focus:border-[#F05A28] transition-colors cursor-pointer"
-        >
-          <option value="day">Theo ngày</option>
-          <option value="week">Theo tuần</option>
-          <option value="month">Theo tháng</option>
-          <option value="year">Theo năm</option>
-        </select>
-      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+        <section className="min-w-0 rounded-xl border border-[#E5E9F2] bg-white p-5 lg:col-span-8 lg:col-start-5 lg:row-start-1">
+          <h2 className="text-[15px] font-bold text-[#1E293B]">SLA xử lý ticket</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            {formatTicketCount(data.sla.evaluated)} đã xử lý hoặc đóng
+          </p>
+          <ul className="mt-3 grid grid-cols-2 gap-3">
+            {slaMetrics.map(({ label, count, color }) => {
+              const percentage = (count / data.sla.evaluated).toLocaleString('vi-VN', {
+                style: 'percent',
+                maximumFractionDigits: 1,
+              });
 
-      {/* Row 1: Left Stacked KPI Cards (Tổng phiếu + Phiếu chưa xử lý / Phiếu hoàn thành) & Right Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Left KPI Column */}
-        <div className="lg:col-span-3 flex flex-col gap-3.5">
-          {/* Top Full-Width KPI: Tổng phiếu */}
-          <div className="flex-1 rounded-xl border border-[#E5E9F2] bg-white px-5 py-4 min-h-[146px] flex flex-col justify-between">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[14.5px] font-bold text-[#1E293B]">
-                Tổng phiếu
-              </h2>
-              <CardMenuButton
-                cardId="ticket-kpi-total"
-                openMenuId={openMenuId}
-                setOpenMenuId={setOpenMenuId}
-                items={[
-                  { label: 'Làm mới số liệu', onClick: onRefresh },
-                  { label: 'Xuất báo cáo CSV', onClick: onExportCsv },
-                ]}
-              />
-            </div>
+              return (
+                <li key={label} className="rounded-lg bg-slate-50 px-3 py-2">
+                  <span className={`text-xs font-semibold ${color}`}>{label}</span>
+                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+                    <strong className={`text-xl ${color}`}>{percentage}</strong>
+                    <span className="text-xs text-slate-600">
+                      {formatTicketCount(count)}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
 
-            <div className="my-auto text-center text-[42px] leading-none font-bold text-[#1E293B] tabular-nums py-2">
-              {data.total.toLocaleString('vi-VN')}
-            </div>
-          </div>
-
-          {/* Bottom 2 Side-by-Side KPI Cards */}
-          <div className="flex-1 grid grid-cols-2 gap-3.5">
-            {/* Phiếu chưa xử lý */}
-            <div className="rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-4 min-h-[146px] flex flex-col justify-between">
-              <div className="flex items-start justify-between gap-1">
-                <h2
-                  title="Phiếu chưa xử lý"
-                  className="text-[13px] font-bold text-[#1E293B] leading-snug"
-                >
-                  Phiếu chưa xử lý
+        <div className="min-w-0 flex flex-col gap-4 lg:col-span-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <section className="rounded-xl border border-[#E5E9F2] bg-white px-5 py-4 flex flex-col">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-[14.5px] font-bold text-[#1E293B]">
+                  Ticket theo trạng thái
                 </h2>
-                <CardMenuButton
-                  cardId="ticket-kpi-pending"
-                  openMenuId={openMenuId}
-                  setOpenMenuId={setOpenMenuId}
-                  items={[
-                    { label: 'Làm mới số liệu', onClick: onRefresh },
-                    { label: 'Xuất báo cáo CSV', onClick: onExportCsv },
-                  ]}
-                />
-              </div>
-
-              <div className="my-auto text-center text-[38px] leading-none font-bold text-[#EA580C] tabular-nums py-1">
-                {data.pending.toLocaleString('vi-VN')}
+                <p className="mt-1 text-xs text-slate-500">
+                  Tổng ticket <strong className="text-slate-800 tabular-nums">{data.total.toLocaleString('vi-VN')}</strong>
+                </p>
               </div>
             </div>
 
-            {/* Phiếu hoàn thành */}
-            <div className="rounded-xl border border-[#E5E9F2] bg-white px-3.5 py-4 min-h-[146px] flex flex-col justify-between">
-              <div className="flex items-start justify-between gap-1">
-                <h2
-                  title="Phiếu hoàn thành"
-                  className="text-[13px] font-bold text-[#1E293B] leading-snug"
-                >
-                  Phiếu hoàn thành
-                </h2>
-                <CardMenuButton
-                  cardId="ticket-kpi-completed"
-                  openMenuId={openMenuId}
-                  setOpenMenuId={setOpenMenuId}
-                  items={[
-                    { label: 'Làm mới số liệu', onClick: onRefresh },
-                    { label: 'Xuất báo cáo CSV', onClick: onExportCsv },
-                  ]}
-                />
-              </div>
-
-              <div className="my-auto text-center text-[38px] leading-none font-bold text-[#16A34A] tabular-nums py-1">
-                {data.completed.toLocaleString('vi-VN')}
-              </div>
+            <div className="my-auto">
+              <ResponsiveContainer width="100%" height={180}>
+                <PieChart>
+                  <Pie
+                    data={data.statuses}
+                    dataKey="value"
+                    nameKey="name"
+                    outerRadius="90%"
+                    startAngle={90}
+                    endAngle={-270}
+                    stroke="#FFFFFF"
+                    strokeWidth={2}
+                    isAnimationActive={false}
+                  >
+                    {data.statuses.map((status) => (
+                      <Cell key={status.name} fill={status.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                      boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+                    }}
+                    formatter={(value, name) => [
+                      formatTicketCount(Number(value ?? 0)),
+                      String(name ?? ''),
+                    ]}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
             </div>
-          </div>
+
+            <ul className="space-y-2 text-xs text-slate-700">
+              {data.statuses.map((status) => (
+                <li key={status.name} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: status.color }} />
+                    {status.name}
+                  </span>
+                  <span className="whitespace-nowrap tabular-nums">
+                    <strong>{status.value.toLocaleString('vi-VN')}</strong>{' '}
+                    <span className="text-slate-500">
+                      ({(status.value / data.total).toLocaleString('vi-VN', {
+                        style: 'percent',
+                        maximumFractionDigits: 1,
+                      })})
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="rounded-xl border border-[#E5E9F2] bg-white px-5 py-4">
+            <h2 className="text-[15px] font-bold text-[#1E293B]">Độ ưu tiên</h2>
+            <ul className="mt-4 space-y-3 text-xs text-slate-700">
+              {data.priorities.map((priority) => {
+                const share = priority.value / data.total;
+                const percentage = share.toLocaleString('vi-VN', {
+                  style: 'percent',
+                  maximumFractionDigits: 1,
+                });
+
+                return (
+                  <li
+                    key={priority.name}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5"
+                  >
+                    <span className="font-medium">{priority.name}</span>
+                    <div
+                      aria-hidden="true"
+                      className="col-span-2 row-start-2 h-2.5 overflow-hidden rounded-full bg-slate-100"
+                    >
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${share * 100}%`, backgroundColor: priority.color }}
+                      />
+                    </div>
+                    <span className="col-start-2 row-start-1 whitespace-nowrap text-right tabular-nums">
+                      <strong>{priority.value.toLocaleString('vi-VN')}</strong>{' '}{ticketUnit(priority.value)}{' '}
+                      <span className="text-slate-500">({percentage})</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
 
-        {/* Right Chart Card: Đơn vị: Phiếu trong ngày */}
-        <section className="lg:col-span-9 rounded-xl border border-[#E5E9F2] bg-white p-5 flex flex-col justify-between">
+        {/* Right Chart Card: Đơn vị: Ticket trong ngày */}
+        <section className="min-w-0 rounded-xl border border-[#E5E9F2] bg-white p-5 flex flex-col justify-between lg:col-span-8 lg:col-start-5 lg:row-start-2">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold text-[#1E293B]">
                 {data.chartTitle}
               </h2>
-              <CardMenuButton
-                cardId="ticket-daily-chart"
-                openMenuId={openMenuId}
-                setOpenMenuId={setOpenMenuId}
-                items={[
-                  {
-                    label: 'Bật/tắt đường Trung bình',
-                    onClick: () => {
-                      setShowAvgSeries((v) => !v);
-                      onNotify('Đã cập nhật hiển thị đường Trung bình.');
-                    },
-                  },
-                  { label: 'Làm mới biểu đồ', onClick: handleLocalRefresh },
-                  { label: 'Xuất báo cáo CSV', onClick: onExportCsv },
-                ]}
-              />
             </div>
 
             {/* Legend matching screenshot */}
@@ -436,7 +423,7 @@ export const TicketTab: React.FC<TicketTabProps> = ({
                 }`}
               >
                 <span className="w-2.5 h-2.5 rounded-full bg-[#F4C430]" />
-                <span>Số phiếu</span>
+                <span>Số ticket</span>
               </button>
               <button
                 type="button"
@@ -451,8 +438,8 @@ export const TicketTab: React.FC<TicketTabProps> = ({
             </div>
           </div>
 
-          <div className="w-full flex-1 min-h-[245px]">
-            <ResponsiveContainer width="100%" height={250}>
+          <div className="relative w-full flex-1 min-h-[250px]">
+            <ResponsiveContainer className="absolute inset-0" width="100%" height="100%">
               <ComposedChart
                 data={data.series}
                 margin={{ top: 20, right: 14, left: 6, bottom: 2 }}
@@ -499,8 +486,8 @@ export const TicketTab: React.FC<TicketTabProps> = ({
                       : `${data.tooltipPrefix} ${label}`
                   }
                   formatter={(val, name) => [
-                    `${val ?? 0} phiếu`,
-                    name === 'count' ? 'Số phiếu' : 'Trung bình',
+                    formatTicketCount(Number(val ?? 0)),
+                    name === 'count' ? 'Số ticket' : 'Trung bình',
                   ]}
                 />
                 {showCountSeries && (
@@ -553,27 +540,18 @@ export const TicketTab: React.FC<TicketTabProps> = ({
 
       {/* Row 2: Bottom-Left Workcode Horizontal Bar Chart + Bottom-Right Channel Donut Chart */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        {/* Bottom-Left: Đơn vị: Phiếu theo loại yêu cầu */}
+        {/* Bottom-Left: Đơn vị: Ticket theo loại yêu cầu */}
         <section className="lg:col-span-7 rounded-xl border border-[#E5E9F2] bg-white p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[15px] font-bold text-[#1E293B]">
-                Đơn vị: Phiếu theo loại yêu cầu
+                Đơn vị: Ticket theo loại yêu cầu
               </h2>
-              <CardMenuButton
-                cardId="ticket-workcode-chart"
-                openMenuId={openMenuId}
-                setOpenMenuId={setOpenMenuId}
-                items={[
-                  { label: 'Làm mới biểu đồ', onClick: onRefresh },
-                  { label: 'Xuất báo cáo CSV', onClick: onExportCsv },
-                ]}
-              />
             </div>
 
             <div className="mt-2 mb-3 flex items-center gap-2 text-[12.5px] font-medium text-slate-700">
               <span className="w-2.5 h-2.5 rounded-full bg-[#67C7D8]" />
-              <span>Số lượng phiếu theo Workcode</span>
+              <span>Số lượng ticket theo Workcode</span>
             </div>
           </div>
 
@@ -634,7 +612,7 @@ export const TicketTab: React.FC<TicketTabProps> = ({
                     fontSize: '12px',
                     boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
                   }}
-                  formatter={(val) => [`${val ?? 0} phiếu`, 'Tổng số']}
+                  formatter={(val) => [formatTicketCount(Number(val ?? 0)), 'Tổng số']}
                 />
                 <Bar
                   dataKey="count"
@@ -657,21 +635,12 @@ export const TicketTab: React.FC<TicketTabProps> = ({
           </div>
         </section>
 
-        {/* Bottom-Right: Đơn vị: Phiếu theo Kênh */}
+        {/* Bottom-Right: Đơn vị: Ticket theo Kênh */}
         <section className="lg:col-span-5 rounded-xl border border-[#E5E9F2] bg-white p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="text-[15px] font-bold text-[#1E293B]">
-              Đơn vị: Phiếu theo Kênh
+              Đơn vị: Ticket theo Kênh
             </h2>
-            <CardMenuButton
-              cardId="ticket-channel-donut"
-              openMenuId={openMenuId}
-              setOpenMenuId={setOpenMenuId}
-              items={[
-                { label: 'Làm mới biểu đồ', onClick: onRefresh },
-                { label: 'Xuất báo cáo CSV', onClick: onExportCsv },
-              ]}
-            />
           </div>
 
           <div className="flex-1 flex flex-col xl:flex-row items-center justify-center gap-6 py-2">
@@ -706,11 +675,8 @@ export const TicketTab: React.FC<TicketTabProps> = ({
                     }}
                     formatter={(val, name) => {
                       const num = Number(val ?? 0);
-                      const pct =
-                        data.total > 0
-                          ? ((num / data.total) * 100).toFixed(1)
-                          : '0.0';
-                      return [`${num} phiếu (${pct}%)`, String(name ?? '')];
+                      const pct = formatChannelShare(num);
+                      return [`${formatTicketCount(num)} (${pct}%)`, String(name ?? '')];
                     }}
                   />
                 </PieChart>
@@ -718,7 +684,7 @@ export const TicketTab: React.FC<TicketTabProps> = ({
 
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
                 <span className="text-[30px] leading-none font-bold text-[#1E293B] tabular-nums">
-                  {data.total.toLocaleString('vi-VN')}
+                  {channelTotal.toLocaleString('vi-VN')}
                 </span>
                 <span className="mt-1.5 text-[13px] font-medium text-slate-500">
                   Total
@@ -729,10 +695,7 @@ export const TicketTab: React.FC<TicketTabProps> = ({
             {/* Channel Legend */}
             <div className="w-full xl:w-auto xl:min-w-[168px] space-y-2.5">
               {data.channels.map((slice) => {
-                const pct =
-                  data.total > 0
-                    ? ((slice.value / data.total) * 100).toFixed(1)
-                    : '0.0';
+                const pct = formatChannelShare(slice.value);
                 return (
                   <div
                     key={slice.name}

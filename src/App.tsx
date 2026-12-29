@@ -1,13 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { ChatSessionsWorkspace } from './components/ChatSessionsWorkspace';
 import { EmailManagement } from './components/EmailManagement';
 import { ChannelSettings } from './components/ChannelSettings';
 import { ReceivingLimits } from './components/ReceivingLimits';
-import { WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
+import { DASHBOARD_LINKS, WORKSPACE_LINKS, type WorkspaceId } from './components/Sidebar';
 import type { ChatRole } from './data/chatSessionsData';
 import type { AgentPresence } from './data/mockDashboardData';
+
+const DashboardWorkspace = lazy(() => import('./components/DashboardWorkspace')
+  .then(({ DashboardWorkspace }) => ({ default: DashboardWorkspace })));
 
 function getWorkspace(): WorkspaceId {
   return WORKSPACE_LINKS.find(({ id }) => window.location.hash === `#${id}`)?.id ?? 'chat-sessions';
@@ -20,6 +23,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState(getWorkspace);
   const workspaceTitle = WORKSPACE_LINKS.find(({ id }) => id === workspace)?.label;
+  const dashboard = DASHBOARD_LINKS.find(({ id }) => id === workspace);
 
   const showToast = useCallback((message: string) => setToast(message), []);
 
@@ -68,6 +72,11 @@ export default function App() {
         </main>
         {workspace === 'channel-settings' && <ChannelSettings onNotify={showToast} />}
         {workspace === 'receiving-limits' && <ReceivingLimits onNotify={showToast} />}
+        {dashboard && (
+          <Suspense fallback={<p role="status" className="p-5 text-sm text-slate-600">Đang tải dashboard…</p>}>
+            <DashboardWorkspace workspace={dashboard.id} agentStatus={agentStatus} onNotify={showToast} />
+          </Suspense>
+        )}
       </div>
 
       {toast && (

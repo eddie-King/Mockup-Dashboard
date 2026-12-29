@@ -362,7 +362,7 @@ export const RightRail: React.FC<RightRailProps> = ({
                   { label: 'Giám sát Voice', tab: 'voice' as DashboardTabId, desc: 'Cuộc gọi trực tiếp' },
                   { label: 'Giám sát Chat', tab: 'chat' as DashboardTabId, desc: 'Zalo, Web, Fanpage' },
                   { label: 'Giám sát Email', tab: 'email' as DashboardTabId, desc: 'Hàng đợi SLA thư' },
-                  { label: 'Giám sát Ticket', tab: 'ticket' as DashboardTabId, desc: 'Phiếu yêu cầu' },
+                  { label: 'Giám sát Ticket', tab: 'ticket' as DashboardTabId, desc: 'Ticket' },
                   { label: 'Đội ngũ Agent', tab: 'agents' as DashboardTabId, desc: '48 nhân sự trực' },
                 ].map((shortcut) => (
                   <button

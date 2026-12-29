@@ -266,7 +266,7 @@ export const ChatCrmPanel: React.FC<ChatCrmPanelProps> = ({
           type="button"
           onClick={onOpenCreateTicket}
           className="h-7 px-2.5 rounded-lg border border-[#F3C4AE] bg-[#FFF5F0] hover:bg-[#FFECE3] text-[11.5px] font-semibold text-[#C8501F] inline-flex items-center gap-1.5 whitespace-nowrap"
-          title="Mở phiếu yêu cầu song song với khung chat"
+          title="Mở ticket song song với khung chat"
         >
           <Ticket size={12} className="text-[#D45B27]" />
           <span>{openTicketCount} đang mở</span>

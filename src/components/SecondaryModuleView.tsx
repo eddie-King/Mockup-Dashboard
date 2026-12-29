@@ -21,7 +21,7 @@ const MODULE_ROWS: Record<
       { label: 'Điểm CSAT tổng hợp', value: '4.86 / 5.0', note: '+0.14 so với tuần trước' },
       { label: 'Tỷ lệ khách phản hồi khảo sát', value: '38.4%', note: '1,092 lượt đánh giá hôm nay' },
       { label: 'Đánh giá 5 sao', value: '87.2%', note: 'Kênh VIP Care dẫn đầu 94%' },
-      { label: 'Cảnh báo đánh giá ≤ 2 sao', value: '6 lượt', note: 'Đã tự động tạo phiếu QA gọi lại' },
+      { label: 'Cảnh báo đánh giá ≤ 2 sao', value: '6 lượt', note: 'Đã tự động tạo ticket QA gọi lại' },
     ],
     columns: ['Kênh tương tác', 'Số lượt khảo sát', 'Điểm CSAT', 'NPS', 'Trạng thái'],
     rows: [
@@ -36,7 +36,7 @@ const MODULE_ROWS: Record<
       { label: 'Fanpage đang kết nối', value: '4 trang', note: 'Đồng bộ Webhook realtime' },
       { label: 'Tin nhắn chờ xử lý', value: '7 phiên', note: 'Phản hồi TB 26 giây' },
       { label: 'Bình luận mới hôm nay', value: '184', note: 'Tự động ẩn SĐT khách hàng' },
-      { label: 'Tỷ lệ chuyển đổi Ticket', value: '18.5%', note: '34 phiếu yêu cầu đã tạo' },
+      { label: 'Tỷ lệ chuyển đổi Ticket', value: '18.5%', note: '34 tickets đã tạo' },
     ],
     columns: ['Tên Fanpage', 'Tin nhắn đang mở', 'Bình luận mới', 'Agent trực', 'Kết nối'],
     rows: [

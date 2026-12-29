@@ -45,7 +45,7 @@ const STATUS_OPTIONS: {
   {
     status: 'wrap-up',
     label: 'Wrap-up',
-    reason: 'Hoàn thiện phiếu sau tương tác',
+    reason: 'Hoàn thiện ticket sau tương tác',
     dotColor: 'bg-amber-500',
     textColor: 'text-amber-700',
   },

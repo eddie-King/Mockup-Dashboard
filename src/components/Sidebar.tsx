@@ -1,12 +1,21 @@
-import { Mail, MessageSquare, Settings2, SlidersHorizontal } from 'lucide-react';
+import { ChartNoAxesCombined, ClipboardCheck, LayoutDashboard, Mail, MessageSquare, Settings2, SlidersHorizontal, Users } from 'lucide-react';
 
-export const WORKSPACE_LINKS = [
+const OPERATION_LINKS = [
   { id: 'chat-sessions', label: 'Quản lý phiên chat', icon: MessageSquare },
   { id: 'email-management', label: 'Quản lý Email', icon: Mail },
   { id: 'channel-settings', label: 'Cấu hình kênh tiếp nhận', icon: Settings2 },
   { id: 'receiving-limits', label: 'Giới hạn tiếp nhận & Tài khoản Agent', icon: SlidersHorizontal },
 ] as const;
 
+export const DASHBOARD_LINKS = [
+  { id: 'inbound-omni-dashboard', label: 'Omni Dashboard', icon: ChartNoAxesCombined },
+  { id: 'common-general-dashboard', label: 'General', icon: LayoutDashboard },
+  { id: 'common-qa-dashboard', label: 'Quality Assurance', icon: ClipboardCheck },
+  { id: 'common-wfm-dashboard', label: 'Workforce Management', icon: Users },
+] as const;
+
+export const WORKSPACE_LINKS = [...OPERATION_LINKS, ...DASHBOARD_LINKS] as const;
+export type DashboardWorkspaceId = typeof DASHBOARD_LINKS[number]['id'];
 export type WorkspaceId = typeof WORKSPACE_LINKS[number]['id'];
 
 interface SidebarProps {
@@ -55,7 +64,16 @@ export function Sidebar({ activeWorkspace, onNavigate }: SidebarProps) {
           CMS
         </span>
       </div>
-      {WORKSPACE_LINKS.map(({ id, label, icon: Icon }) => (
+      {OPERATION_LINKS.map(renderLink)}
+      <div role="group" aria-label="Dashboard" className="mt-2 border-t border-[#DFE6EC] pt-2">
+        <p className="px-2.5 py-1 text-[11px] font-semibold text-[#536B7C]">Dashboard</p>
+        {DASHBOARD_LINKS.map(renderLink)}
+      </div>
+    </nav>
+  );
+
+  function renderLink({ id, label, icon: Icon }: typeof WORKSPACE_LINKS[number]) {
+    return (
         <a
           key={id}
           href={`#${id}`}
@@ -66,7 +84,6 @@ export function Sidebar({ activeWorkspace, onNavigate }: SidebarProps) {
           <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
           <span>{label}</span>
         </a>
-      ))}
-    </nav>
-  );
+    );
+  }
 }

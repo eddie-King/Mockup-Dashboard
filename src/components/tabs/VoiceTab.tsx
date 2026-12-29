@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Area,
   AreaChart,
@@ -14,7 +14,6 @@ import {
   ChevronRight,
   Clock,
   LayoutGrid,
-  RotateCw,
   Search,
 } from 'lucide-react';
 import {
@@ -22,16 +21,8 @@ import {
   INITIAL_DIRECT_CALLS_SERIES,
   INITIAL_TRUNK_AGENT_GROUPS,
   INITIAL_TRUNK_KPI,
-  TrunkAgentDetailRow,
-  TrunkGroupTable,
-  TrunkKpiState,
   formatCmsTime,
 } from '../../data/trunkMonitorData';
-
-interface VoiceTabProps {
-  isLive?: boolean;
-  onRefresh?: () => void;
-}
 
 type RangeKey = '6h' | '3h' | '1h' | '30m';
 type DetailSortKey =
@@ -80,21 +71,11 @@ const DETAIL_COLUMNS: { key: DetailSortKey; label: string }[] = [
   { key: 'workSkillName', label: 'WorkSkillName' },
 ];
 
-export const VoiceTab: React.FC<VoiceTabProps> = ({
-  isLive = true,
-  onRefresh,
-}) => {
-  const [kpi, setKpi] = useState<TrunkKpiState>(INITIAL_TRUNK_KPI);
-  const [groups, setGroups] = useState<TrunkGroupTable[]>(
-    INITIAL_TRUNK_AGENT_GROUPS
-  );
-  const [details, setDetails] = useState<TrunkAgentDetailRow[]>(
-    INITIAL_AGENT_DETAILS
-  );
+export const VoiceTab: React.FC = () => {
+  const kpi = INITIAL_TRUNK_KPI;
+  const groups = INITIAL_TRUNK_AGENT_GROUPS;
+  const details = INITIAL_AGENT_DETAILS;
   const [range, setRange] = useState<RangeKey>('6h');
-  const [refreshIntervalLabel, setRefreshIntervalLabel] = useState<
-    '1m' | '30s' | '15s'
-  >('1m');
   const [showConnected, setShowConnected] = useState(true);
   const [showCurrent, setShowCurrent] = useState(true);
 
@@ -194,13 +175,6 @@ export const VoiceTab: React.FC<VoiceTabProps> = ({
     });
   };
 
-  const handleLocalRefresh = () => {
-    setKpi(INITIAL_TRUNK_KPI);
-    setGroups(INITIAL_TRUNK_AGENT_GROUPS);
-    setDetails(INITIAL_AGENT_DETAILS);
-    onRefresh?.();
-  };
-
   const startRow =
     filteredDetails.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
   const endRow = Math.min(safePage * PAGE_SIZE, filteredDetails.length);
@@ -236,29 +210,6 @@ export const VoiceTab: React.FC<VoiceTabProps> = ({
             </select>
           </div>
 
-          <div className="inline-flex items-center rounded-lg border border-[#DCE3EE] bg-white overflow-hidden">
-            <button
-              type="button"
-              onClick={handleLocalRefresh}
-              className="h-8 px-2.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900 border-r border-[#DCE3EE] inline-flex items-center justify-center transition-colors"
-              title="Tải lại dữ liệu Trunk monitor"
-              aria-label="Tải lại dữ liệu Trunk monitor"
-            >
-              <RotateCw size={13} />
-            </button>
-            <select
-              aria-label="Chu kỳ làm mới tự động"
-              value={refreshIntervalLabel}
-              onChange={(e) =>
-                setRefreshIntervalLabel(e.target.value as '1m' | '30s' | '15s')
-              }
-              className="h-8 px-2 bg-white text-[12px] font-mono font-semibold text-slate-700 focus:outline-none cursor-pointer"
-            >
-              <option value="1m">1m</option>
-              <option value="30s">30s</option>
-              <option value="15s">15s</option>
-            </select>
-          </div>
         </div>
       </div>
 
