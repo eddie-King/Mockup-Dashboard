@@ -3,6 +3,23 @@ import { Building2, ChevronDown, ChevronsUpDown, ChevronUp, CreditCard, LockKeyh
 import type { LinkedCustomerProfile } from '../data/chatSessionsData';
 import { stripVietnameseAccents } from '../data/menuConfig';
 import catalogData from '../data/spdvCatalog.json';
+import {
+  CommonCardOpsPanel,
+  CreditCardResendStatementForm,
+  DebitCardOperationsPanel,
+  DomesticDebitSection,
+  WalletLinkedPanel,
+} from './spdv/SpdvCardsPanel';
+import {
+  AuthMethodsPanel,
+  DigibankPanel,
+  LegacyDigitalCancelPanel,
+  MoneyTransferPanel,
+  OtherDigitalPanel,
+  SmsBankingPanel,
+  VcbRewardsPanel,
+} from './spdv/SpdvDigitalPanel';
+import { CsatInboundPanel, SmeServicesPanel, SmeStatementPanel } from './spdv/SpdvSmePanel';
 
 const categories = [
   {
@@ -12,8 +29,8 @@ const categories = [
     groups: ['Danh sách tài khoản thanh toán', 'Danh sách tài khoản tiết kiệm', 'Danh sách khoản vay'],
   },
   { id: 'card', label: 'Thẻ', icon: CreditCard, groups: ['Thẻ tín dụng', 'Thẻ ghi nợ quốc tế', 'Thẻ ghi nợ nội địa', 'Liên kết ví', 'Thẻ'] },
-  { id: 'digital', label: 'Ngân hàng điện tử', icon: Smartphone, groups: ['Digibank', 'SMS Banking', 'VCB Rewards', 'Phương thức xác thực', 'Ngân hàng điện tử khác', 'Ngân hàng điện tử'] },
-  { id: 'sme', label: 'SME', icon: Building2, groups: ['Tra cứu dịch vụ SME', 'Tra cứu giao dịch bảng kê SME'] },
+  { id: 'digital', label: 'Ngân hàng điện tử', icon: Smartphone, groups: ['Digibank', 'SMS Banking', 'VCB Rewards', 'Phương thức xác thực', 'Ngân hàng điện tử khác', 'Chuyển tiền (IBPS/SWIFT)', 'Ngân hàng điện tử'] },
+  { id: 'sme', label: 'SME', icon: Building2, groups: ['Tra cứu dịch vụ SME', 'Tra cứu giao dịch bảng kê SME', 'CSAT Inbound'] },
 ] as const;
 
 const sampleProducts: Record<string, string[]> = {
@@ -27,12 +44,14 @@ const sampleProducts: Record<string, string[]> = {
   'Danh sách khoản vay': ['Vay mua nhà'],
   'Digibank': ['VCB Digibank'],
   'SMS Banking': ['SMS Banking'],
-  'VCB Rewards': ['VCB Rewards'],
+  'VCB Rewards': ['VCB Loyalty'],
   'Phương thức xác thực': ['Smart OTP'],
   'Ngân hàng điện tử khác': ['Phone Banking', 'Ví điện tử'],
+  'Chuyển tiền (IBPS/SWIFT)': ['IBPS / SWIFT'],
   'Ngân hàng điện tử': ['Internet & Mobile Banking'],
   'Tra cứu dịch vụ SME': ['VCB DigiBiz'],
   'Tra cứu giao dịch bảng kê SME': ['Bảng kê thanh toán'],
+  'CSAT Inbound': ['CSAT Inbound'],
 };
 
 const sampleAccounts = [
@@ -64,7 +83,8 @@ const groupLabels: Record<string, string> = {
   'Danh sách tài khoản tiết kiệm': 'Tài khoản tiết kiệm',
   'Danh sách khoản vay': 'Khoản vay',
   'Thẻ': 'Tác nghiệp chung',
-  'Ngân hàng điện tử': 'Dịch vụ chung',
+  'Ngân hàng điện tử': 'Tác nghiệp chung',
+  'VCB Rewards': 'VCB Loyalty',
 };
 
 const unavailableLabels: Record<string, string> = {
@@ -100,7 +120,7 @@ interface Screen {
   actions?: string[];
   fields: { label: string; important?: boolean }[];
 }
-const catalog: Screen[] = catalogData;
+const catalog: Screen[] = catalogData.filter(screen => screen.id !== 24);
 type Product = { id: string; name: string; status: string; currency: string; amount: string; accountNumber: string; oldAccountNumber?: string; cardNumber?: string; rowNumber: number; creditAccountLocked?: boolean };
 type CreditCardUpdate = Partial<Pick<Product, 'status' | 'creditAccountLocked'>>;
 type ProductColumn = { label: string; value: (product: Product) => string; sortValue?: (product: Product) => string; opensDetails?: boolean; numeric?: boolean };
@@ -122,9 +142,9 @@ const searchLabelAliases: Record<string, string[]> = {
 const serviceSearchFields: Record<string, string[]> = {
   Thẻ: ['CIF', 'CMND', 'Token thẻ', 'Số tài khoản', 'Số thẻ', 'Tên chủ thẻ', 'Ngày hết hạn'],
   Digibank: ['CIF', 'CMND/CC', 'Số điện thoại', 'Email'],
-  'SMS Banking': ['CIF', 'Số điện thoại', 'Từ ngày đến ngày', 'Đối tác', 'Nhà mạng', 'Nguồn', 'Loại tin nhắn'],
+  'SMS Banking': ['Số điện thoại', 'CIF'],
   'Ngân hàng điện tử khác': ['CIF', 'CMND', 'Số điện thoại'],
-  'Tra cứu dịch vụ SME': ['CIF/DKKD/Mã truy cập/SĐT SME'],
+  'Tra cứu dịch vụ SME': ['CIF', 'ĐKKD', 'Mã truy cập', 'SĐT SME'],
 };
 
 const historySearchOverrides: Record<number, string[]> = {
@@ -569,7 +589,7 @@ const debitCardHistoryViews = [
     filter: { label: 'Tình trạng', options: [
       { value: '', label: 'Tất cả' }, { value: 'success', label: 'Thành công' }, { value: 'failed', label: 'Không thành công' },
     ] },
-    columns: ['Message type', 'Số thẻ', 'Tokend thẻ', 'Số tài khoản', 'Loại giao dịch', 'Số tiền', 'Phí', 'Số trace',
+    columns: ['Message type', 'Số thẻ', 'Token thẻ', 'Số tài khoản', 'Loại giao dịch', 'Số tiền', 'Phí', 'Số trace',
       'Response Code', 'Máy ATM', 'Ngày giao dịch', 'Giờ giao dịch', 'Số Terminal trace', 'Số acquire', 'Tên ĐVCNT', 'Pcode'] },
   { id: 'changes', label: 'Lịch sử tác động', resultsTitle: 'Danh sách lịch sử tác động', dateRange: true,
     columns: ['Số thẻ', 'Ngày thực hiện', 'Giờ thực hiện', 'Loại tác nghiệp', 'User thực hiện', 'Reason'] },
@@ -742,7 +762,8 @@ function CardLookup({ screens, product, group, customer, onCreditCardUpdate }: {
   const detail = screens.find(item => item.kind === 'detail') ?? screens[0];
   const tabs = cardLookupTabs.filter(tab => {
     if (tab.id === 'status' || tab.id === 'limits') return !showCombinedDetails;
-    return credit || (tab.id !== 'statements' && tab.id !== 'operations');
+    if (tab.id === 'operations') return credit || internationalDebit;
+    return credit || tab.id !== 'statements';
   }).map(tab => internationalDebit && tab.id === 'transactions' ? { ...tab, label: 'Lịch sử' } : tab);
   const statementScreens = screens.filter(item => item.id === 36);
   const transactionScreens = screens.filter(item => item.kind === 'history' && item.id !== 35);
@@ -787,9 +808,20 @@ function CardLookup({ screens, product, group, customer, onCreditCardUpdate }: {
         <CardHistory key={product.id} product={product} views={debitCardHistoryViews} title="Lịch sử thẻ ghi nợ quốc tế"
           cardLabel="Số thẻ ghi nợ" getRows={(view, filters) => getDebitCardHistoryRows(view, product, customer, filters)} />
       )}
-      {(active === 'statements' || (active === 'transactions' && !showCombinedDetails)) && lookup && (
+      {active === 'statements' && credit && (
+        <CreditCardResendStatementForm key={`stmt-${product.id}`} product={product} customer={customer} />
+      )}
+      {active === 'statements' && !credit && lookup && (
         <>
-          <LookupScreenTabs label={active === 'statements' ? 'Loại sao kê' : 'Loại lịch sử'}
+          <LookupScreenTabs label="Loại sao kê"
+            screens={lookupScreens} selected={lookup.id} onChange={setScreenId} />
+          <ScreenDetails key={`${lookup.id}-${product.id}`} screen={lookup} product={product} group={group} customer={customer}
+            showHistoryTable showFields={lookup.id !== 36} />
+        </>
+      )}
+      {active === 'transactions' && !showCombinedDetails && lookup && (
+        <>
+          <LookupScreenTabs label="Loại lịch sử"
             screens={lookupScreens} selected={lookup.id} onChange={setScreenId} />
           <ScreenDetails key={`${lookup.id}-${product.id}`} screen={lookup} product={product} group={group} customer={customer}
             showHistoryTable showFields={lookup.id !== 36} />
@@ -797,6 +829,9 @@ function CardLookup({ screens, product, group, customer, onCreditCardUpdate }: {
       )}
       {active === 'operations' && credit && (
         <CreditCardActions key={product.id} product={product} customer={customer} onUpdate={onCreditCardUpdate} />
+      )}
+      {active === 'operations' && internationalDebit && (
+        <DebitCardOperationsPanel key={`debit-ops-${product.id}`} product={product} customer={customer} />
       )}
     </section>
   );
@@ -1244,8 +1279,96 @@ function ProductGroup({ category, group, customer }: { category: typeof categori
   const isAccount = category === 'account';
   const isCreditCard = group === 'Thẻ tín dụng';
   const isInternationalDebitCard = group === 'Thẻ ghi nợ quốc tế';
-  const detailedCardList = isCreditCard || isInternationalDebitCard;
-  const sortableList = isAccount || detailedCardList;
+  const isDomesticDebit = group === 'Thẻ ghi nợ nội địa';
+  if (isDomesticDebit) {
+    return <DomesticDebitSection key={customer.id} customer={customer} />;
+  }
+  if (group === 'Chuyển tiền (IBPS/SWIFT)') {
+    return <MoneyTransferPanel key={customer.id} customer={customer} />;
+  }
+  if (group === 'Ngân hàng điện tử khác') {
+    const defaultOtherProduct: Product = {
+      id: 'SPDV-01',
+      name: 'Phone Banking',
+      status: 'Hoạt động',
+      currency: 'VND',
+      amount: '0 VND',
+      accountNumber: sampleAccounts[0].number,
+      rowNumber: 1,
+    };
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <OtherDigitalPanel key={`other-digital-${customer.id}`} product={defaultOtherProduct} customer={customer} />
+      </div>
+    );
+  }
+  if (group === 'Ngân hàng điện tử') {
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <LegacyDigitalCancelPanel key={`legacy-${customer.id}`} customer={customer} />
+      </div>
+    );
+  }
+  if (group === 'CSAT Inbound') {
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <CsatInboundPanel key={`csat-${customer.id}`} customer={customer} />
+      </div>
+    );
+  }
+  if (group === 'Tra cứu giao dịch bảng kê SME') {
+    const defaultSmeProduct: Product = {
+      id: 'SPDV-01',
+      name: 'Bảng kê thanh toán',
+      status: 'Hoạt động',
+      currency: 'VND',
+      amount: '0 VND',
+      accountNumber: sampleAccounts[0].number,
+      rowNumber: 1,
+    };
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <SmeStatementPanel key={`sme-stmt-${customer.id}`} product={defaultSmeProduct} customer={customer} />
+      </div>
+    );
+  }
+  if (group === 'Liên kết ví') {
+    const defaultWalletProduct: Product = {
+      id: `•••• ${sampleCardNumbers[0].slice(-4)}`,
+      cardNumber: sampleCardNumbers[0],
+      name: 'Apple Pay',
+      status: 'Hoạt động',
+      currency: 'VND',
+      amount: '0 VND',
+      accountNumber: sampleAccounts[0].number,
+      rowNumber: 1,
+    };
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <WalletLinkedPanel key={`wallet-${customer.id}`} product={defaultWalletProduct} customer={customer} />
+      </div>
+    );
+  }
+  if (group === 'VCB Rewards') {
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <VcbRewardsPanel key={`rewards-${customer.id}`} customer={customer} />
+      </div>
+    );
+  }
+  if (group === 'Phương thức xác thực') {
+    return (
+      <div className="@container overflow-hidden rounded-xl border border-[#DCE4EB] bg-white">
+        <AuthMethodsPanel key={`auth-${customer.id}`} customer={customer} />
+      </div>
+    );
+  }
+  const isCommonCardOps = group === 'Thẻ';
+  const isDigibank = group === 'Digibank';
+  const isSmsBanking = group === 'SMS Banking';
+  const isSmeServices = group === 'Tra cứu dịch vụ SME';
+  const detailedCardList = isCreditCard || isInternationalDebitCard || isCommonCardOps;
+  const sortableList = isAccount || detailedCardList || isDigibank || isSmsBanking || isSmeServices;
   const records: Product[] = (sampleProducts[group] ?? []).map((name, index) => {
     const account = sampleAccounts[isAccount || isCard ? index : 0] ?? sampleAccounts[0];
     const cardNumber = isCard ? sampleCardNumbers[index] : undefined;
@@ -1269,14 +1392,71 @@ function ProductGroup({ category, group, customer }: { category: typeof categori
   const screens = catalog.filter(screen => screen.group === group);
   const listScreen = screens.find(screen => screen.kind === 'list');
   const listInputs = listScreen?.inputs?.length ? listScreen.inputs : undefined;
-  const searchFields = expandSearchLabels(listInputs ?? serviceSearchFields[group] ?? ['CIF']);
+  const searchFields = expandSearchLabels(listInputs ?? serviceSearchFields[group] ?? ['CIF'])
+    .filter(field => !(group === 'Thẻ ghi nợ nội địa' && /^token[d]? thẻ$/i.test(field)));
   const searchOptions = { ...serviceSearchOptions, 'Trạng thái': [...new Set(records.map(record => record.status))], 'Loại ví': records.map(record => record.name) };
   const visible = records.filter(record => matchesSearch(criteria, field => getSearchValue(field, record, customer), searchOptions));
   const current = visible.find(record => record.id === selectedId) ?? (isAccount ? undefined : visible[0]);
   const accountListTitle = criteria['Trạng thái'] === 'Hoạt động'
     ? `${group} đang hoạt động`
     : group;
-  const listTitle = detailedCardList ? 'Danh sách thẻ' : isAccount ? accountListTitle : groupLabels[group] ?? group;
+  const listTitle = isDigibank
+    ? 'Danh sách dịch vụ Digibank'
+    : isSmsBanking
+    ? 'Danh sách dịch vụ SMS B@nking'
+    : isSmeServices
+    ? 'Danh sách dịch vụ SME'
+    : detailedCardList
+    ? 'Danh sách thẻ'
+    : isAccount
+    ? accountListTitle
+    : groupLabels[group] ?? group;
+  const smeServiceColumns: ProductColumn[] = [
+    { label: 'CIF', value: () => customer.cif, opensDetails: true, numeric: true },
+    { label: 'Tên khách hàng', value: () => customer.name },
+    { label: 'Số ĐKKD', value: () => customer.identityDocument ?? '0100112437', numeric: true },
+    { label: 'TK mặc định', value: product => product.accountNumber, numeric: true },
+    { label: 'Gói dịch vụ', value: () => 'SME Online' },
+    { label: 'Trạng thái', value: product => product.status, sortValue: product => tableStatusCode(product.status) },
+  ];
+  const smsBankingColumns: ProductColumn[] = [
+    { label: 'CIF', value: () => customer.cif, numeric: true },
+    { label: 'Tên truy cập SMSBanking', value: () => customer.phone, opensDetails: true, numeric: true },
+    { label: 'Số TK', value: product => product.accountNumber, numeric: true },
+    { label: 'Trạng thái', value: product => product.status, sortValue: product => tableStatusCode(product.status) },
+    { label: 'Tình trạng tin nhắn chủ động', value: () => 'Đang đăng ký' },
+    { label: 'Miễn phí', value: () => 'Không' },
+  ];
+  const digibankColumns: ProductColumn[] = [
+    { label: 'MB', value: () => 'Có' },
+    { label: 'Web', value: () => 'Có' },
+    { label: 'CIF', value: () => customer.cif, opensDetails: true, numeric: true },
+    { label: 'Họ tên', value: () => customer.name },
+    { label: 'SĐT Digibank', value: () => customer.phone, numeric: true },
+    { label: 'Trạng thái', value: product => product.status, sortValue: product => tableStatusCode(product.status) },
+    { label: 'Lần thay đổi gần nhất', value: () => '09/11/2026 10:15' },
+    { label: 'Email', value: () => customer.email || '-' },
+    { label: 'SMS OTP', value: () => 'Có' },
+    { label: 'Branch code', value: () => '001', numeric: true },
+    { label: 'Branch name', value: () => customer.branch },
+  ];
+  const commonCardColumns: ProductColumn[] = [
+    { label: 'Số thẻ', value: product => product.cardNumber ?? product.id, opensDetails: true, numeric: true },
+    { label: 'Token thẻ', value: product => sampleCardToken(product), numeric: true },
+    { label: 'Loại thẻ', value: () => 'C' },
+    { label: 'Thương hiệu thẻ', value: product => (/mastercard|visa/i.test(product.name) ? product.name.split(' ')[0] : 'VCB') },
+    { label: 'Sản phẩm thẻ', value: product => product.name },
+    { label: 'Tên chủ thẻ', value: () => customer.name },
+    { label: 'Ngày phát hành', value: () => '18/03/2025' },
+    { label: 'Ngày hết hạn', value: () => '18/03/2029' },
+    { label: 'Chi nhánh phát hành', value: () => customer.branch },
+    { label: 'Trạng thái', value: product => product.status, sortValue: product => tableStatusCode(product.status) },
+    { label: 'Email', value: () => customer.email || '-' },
+    { label: 'TK mặc định', value: product => product.accountNumber, numeric: true },
+    { label: 'Relation', value: () => 'P' },
+    { label: 'ROWNUM', value: product => String(product.rowNumber), numeric: true },
+    { label: 'ROWNUMONLINE', value: product => String(100 + product.rowNumber), numeric: true },
+  ];
   const standardColumns: ProductColumn[] = isAccount ? [
     { label: 'Số tài khoản mới', value: product => product.accountNumber, opensDetails: true, numeric: true },
     { label: 'Số tài khoản cũ', value: product => product.oldAccountNumber ?? '', numeric: true },
@@ -1296,8 +1476,16 @@ function ProductGroup({ category, group, customer }: { category: typeof categori
     { label: isCard ? 'Số thẻ / Mã liên kết' : 'Mã dịch vụ', value: product => product.id, numeric: true },
     { label: 'Trạng thái', value: product => product.status },
   ];
-  const columns = detailedCardList && listScreen ? listScreen.fields.map(({ label }): ProductColumn => ({
-      label: label.normalize('NFC'),
+  const columns = isDigibank
+    ? digibankColumns
+    : isSmsBanking
+    ? smsBankingColumns
+    : isSmeServices
+    ? smeServiceColumns
+    : isCommonCardOps
+    ? commonCardColumns
+    : detailedCardList && listScreen ? listScreen.fields.map(({ label }): ProductColumn => ({
+      label: label.normalize('NFC').replace(/^Tokend thẻ$/i, 'Token thẻ'),
       value: product => getSampleValue(label, product, group, customer, listScreen),
       sortValue: label === 'Trạng thái' ? product => tableStatusCode(product.status)
         : dateSearchFields.includes(label) ? product => getSampleValue(label, product, group, customer, listScreen).split('/').reverse().join('-')
@@ -1372,14 +1560,29 @@ function ProductGroup({ category, group, customer }: { category: typeof categori
           </tbody>
         </table>
       </div>
-      {current && screens.length > 0 && (isCard && ['Thẻ tín dụng', 'Thẻ ghi nợ quốc tế', 'Thẻ ghi nợ nội địa'].includes(group) ? (
-        <CardLookup key={isCreditCard ? group : current.id} screens={screens} product={current} group={group} customer={customer}
-          onCreditCardUpdate={update => setCreditCardUpdates(previous => ({
-            ...previous, [current.id]: { ...previous[current.id], ...update },
-          }))} />
-      ) : (
-        <ProductLookup key={isAccount ? group : current.id} screens={screens} product={current} group={group} customer={customer} />
-      ))}
+      {current && group === 'Thẻ' && (
+        <CommonCardOpsPanel key={`common-card-${current.id}`} product={current} customer={customer} />
+      )}
+      {current && group === 'SMS Banking' && (
+        <SmsBankingPanel key={`sms-${current.id}`} product={current} customer={customer} />
+      )}
+      {current && group === 'Digibank' && (
+        <DigibankPanel key={`digibank-${current.id}`} product={current} customer={customer} />
+      )}
+      {current && group === 'Tra cứu dịch vụ SME' && (
+        <SmeServicesPanel key={`sme-svc-${current.id}`} product={current} customer={customer} />
+      )}
+      {current &&
+        screens.length > 0 &&
+        !['Thẻ', 'Thẻ ghi nợ nội địa', 'Liên kết ví', 'Ngân hàng điện tử', 'SMS Banking', 'Digibank', 'Ngân hàng điện tử khác', 'VCB Rewards', 'Phương thức xác thực', 'Tra cứu dịch vụ SME', 'Tra cứu giao dịch bảng kê SME'].includes(group) &&
+        (isCard && ['Thẻ tín dụng', 'Thẻ ghi nợ quốc tế'].includes(group) ? (
+          <CardLookup key={isCreditCard ? group : current.id} screens={screens} product={current} group={group} customer={customer}
+            onCreditCardUpdate={update => setCreditCardUpdates(previous => ({
+              ...previous, [current.id]: { ...previous[current.id], ...update },
+            }))} />
+        ) : (
+          <ProductLookup key={isAccount ? group : current.id} screens={screens} product={current} group={group} customer={customer} />
+        ))}
     </div>
   );
 }
